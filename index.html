@@ -580,8 +580,9 @@ function seedData(){
     dentro:"Migração dos módulos de contas a pagar, contas a receber e conciliação bancária para a nova plataforma.",
     fora:"Módulo de ativo fixo e integrações com filiais internacionais ficam para a fase 2.",
     premissas:"Ambiente de homologação disponível a partir da semana 2. Time do fornecedor dedicado em tempo integral.",
-    seq: 14, criadoEm: nowISO(), arquivado:false, escalonamentoConfig:{ciclos:2, criticaDias:5},
-    patrocinador:"Roberto Simões (Diretor Financeiro)",
+    seq: 14, criadoEm: nowISO(), arquivado:false, escalonamentoConfig:{ciclos:2, criticaDias:5, limiteCriticas:5},
+    patrocinador:"Roberto Simões (Diretor Financeiro)", gestor:"Ana Beatriz",
+    contatoCoordenacao:"Diego Souza", contatoGerencia:"Marina Alves", contatoDiretoria:"Roberto Simões",
     molduraHistorico:[],
     milestones:[
       {id:uid("ms"), nome:"Homologação de contas a pagar", criterio:"3 transações de ponta a ponta aprovadas em homologação, com evidência assinada pelo financeiro.", responsavel:"Marina Alves", dataPrevista:d(9), dataOriginal:d(9), status:"ativo", decisoes:[]},
@@ -593,7 +594,7 @@ function seedData(){
     dentro:"Novo fluxo de autoatendimento, emissão de 2ª via e chat com atendente.",
     fora:"Aplicativo mobile nativo — permanece com o app atual até nova decisão de escopo.",
     premissas:"API de autenticação única (SSO) entregue pela squad de identidade até o milestone 1.",
-    seq: 7, criadoEm: nowISO(), arquivado:false, escalonamentoConfig:{ciclos:2, criticaDias:5},
+    seq: 7, criadoEm: nowISO(), arquivado:false, escalonamentoConfig:{ciclos:2, criticaDias:5, limiteCriticas:5},
     patrocinador:"Juliana Prado (Diretora de Produto)",
     molduraHistorico:[],
     milestones:[
@@ -695,6 +696,33 @@ function milestoneCountStatus(proj){
   return {count, status};
 }
 
+// Armadilha "fila crítica longa demais": foco é recurso escasso, não intenção — se
+// muita coisa é crítica ao mesmo tempo, na prática nada é. Limite configurável por
+// projeto (mesmo lugar dos outros gatilhos de escalonamento).
+function limiteCriticasDoProjeto(proj){
+  return (proj && proj.escalonamentoConfig && proj.escalonamentoConfig.limiteCriticas) || 5;
+}
+function armadilhaFilaCriticaLonga(pid){
+  const proj = getProject(pid);
+  const limite = limiteCriticasDoProjeto(proj);
+  const count = criticasAbertas(pid);
+  return {ativo: count>limite, count, limite};
+}
+
+// Armadilha "gestor sem autoridade": a régua de escalonamento só funciona se cada
+// nível apontar para uma pessoa de verdade. Sem isso, "sobe para Diretoria" é uma
+// frase sem destinatário.
+const NIVEIS_CONTATO = [
+  {campo:"contatoCoordenacao", nivel:"Coordenação"},
+  {campo:"contatoGerencia",    nivel:"Gerência"},
+  {campo:"contatoDiretoria",   nivel:"Diretoria"},
+  {campo:"patrocinador",       nivel:"Patrocínio"},
+];
+function armadilhaGestorSemAutoridade(proj){
+  const faltando = NIVEIS_CONTATO.filter(n => !(proj[n.campo]||"").trim()).map(n=>n.nivel);
+  return {ativo: faltando.length>0, faltando};
+}
+
 function escalonamentoDe(p){
   if(!isAberta(p) || p.status==="triagem") return [];
   const proj = getProject(p.projectId);
@@ -720,9 +748,11 @@ function nivelMaisAlto(flags){
   return flags.reduce((a,b)=> b.rank>a.rank ? b : a);
 }
 // O gatilho de escalonamento aponta para um nível ("Patrocínio"), mas nível não é
-// gente — é o Patrocinador cadastrado no projeto quem responde por ele.
+// gente — é a pessoa cadastrada no projeto quem responde por ele.
 function nivelLabel(proj, nivel){
-  if(nivel==="Patrocínio" && proj && proj.patrocinador) return "Patrocínio ("+proj.patrocinador+")";
+  if(!proj) return nivel;
+  const found = NIVEIS_CONTATO.find(n=>n.nivel===nivel);
+  if(found && proj[found.campo]) return nivel+" ("+proj[found.campo]+")";
   return nivel;
 }
 
@@ -782,6 +812,19 @@ function criticasAbertas(pid){
 }
 function escalonamentosAtivos(pid){
   return pendenciasDoProjeto(pid).filter(isAberta).filter(p=>escalonamentoDe(p).length>0).length;
+}
+
+// E7 lista "tipo do item fechado → onde o projeto trava" como um dos 4 produtos
+// do fechamento. Sem essa leitura, ninguém percebe o padrão descrito no método:
+// "3 de cada 5 tipos não se resolvem dentro do time — tratar tudo como técnica
+// é a causa mais comum de fila estagnada."
+function distribuicaoPorTipo(pid, apenasAbertas){
+  const list = pendenciasDoProjeto(pid).filter(p=>p.tipo).filter(p=> apenasAbertas ? isAberta(p) : true);
+  const out = {};
+  Object.keys(TIPOS).forEach(k=> out[k]=0);
+  list.forEach(p=>{ out[p.tipo] = (out[p.tipo]||0)+1; });
+  const total = list.length;
+  return {total, counts: out};
 }
 
 function vazaoSemanal(pid, semanas){
@@ -965,7 +1008,7 @@ const HELP_TOPICS = [
     <p>Esta aba é o <strong>contrato do projeto</strong>: o que foi prometido, pra quem, e até quando. Tem 4 partes:</p>
     <ul>
       <li><strong>Abrangência escrita</strong> — o que está dentro do escopo, o que está fora, e as premissas do prazo. Editar aqui pede um motivo, e cada mudança vira uma versão no histórico logo abaixo — nada muda no contrato sem deixar rastro.</li>
-      <li><strong>Papéis do projeto</strong> — Patrocinador e Gestor. O Patrocinador é quem decide mudança de escopo e recebe o escalonamento quando algo chega ao nível mais alto.</li>
+      <li><strong>Papéis do projeto</strong> — Patrocinador, Gestor, e um contato para cada nível de escalonamento (Coordenação, Gerência, Diretoria). Sem essas pessoas nomeadas, "sobe para Diretoria" é uma frase sem destinatário — o sistema avisa na Rotina do Gestor se algum nível ficar sem contato.</li>
       <li><strong>Histórico de versões da Moldura</strong> — todo registro de alteração: quando, quem, por quê, e — quando a mudança veio de uma pendência de mudança de escopo aprovada ou rejeitada — um link de volta pra ela.</li>
       <li><strong>Milestones</strong> — recomendado entre 5 e 9 (um badge avisa se o projeto está fora dessa faixa). Cada um tem responsável, data prevista e critério de aceite verificável. Ao atingir o critério, clique em <strong>✓ Aceitar</strong>: isso exige uma evidência, marca o milestone como concluído e ele para de contar folga e de aparecer no checkpoint. Se for engano, dá pra <strong>↺ Reabrir</strong>.</li>
     </ul>
@@ -986,10 +1029,10 @@ const HELP_TOPICS = [
   {key:"rotina", title:"Rotina do Gestor", match:()=>state.activeView==="project"&&state.activeTab==="rotina", body:`
     <p>Só mostra pendências já <strong>atribuídas</strong> (dono + data de virada) — o cadastro e o avanço de estágio continuam acontecendo na aba Pendências.</p>
     <ul>
-      <li><strong>Rito diário</strong> — só severidade crítica. Uma pergunta por item: o que impede a virada hoje? 15 minutos.</li>
+      <li><strong>Rito diário</strong> — só severidade crítica. Uma pergunta por item: o que impede a virada hoje? 15 minutos, com <strong>regras de mesa</strong> fixas (veja o bloco recolhível na aba).</li>
       <li><strong>Rito semanal</strong> — a fila ativa inteira, pra reprioridar e limpar itens mortos. 45 minutos.</li>
       <li><strong>Escalonamento automático</strong> — gatilhos que já dispararam sozinhos (crítica há muitos dias parada, ou data estourada). Ninguém decide subir de nível — a regra decide.</li>
-      <li><strong>Armadilhas comuns</strong> — aparece só quando a fila mostra sinais de <strong>virar depósito de lixo</strong> (muita baixa severidade acumulando) ou de <strong>se confundir com backlog</strong> (muitos itens sem milestone). Um botão leva direto pra fila, já filtrada.</li>
+      <li><strong>Armadilhas comuns</strong> — quatro sinais de fila (não de item isolado): <strong>virar depósito de lixo</strong> (muita baixa severidade acumulando), <strong>se confundir com backlog</strong> (muitos itens sem milestone), <strong>fila crítica longa demais</strong> (mais críticas simultâneas do que o limite configurado) e <strong>gestor sem autoridade</strong> (algum nível de escalonamento sem contato nomeado). Um botão leva direto pra fila, já filtrada, ou pra Moldura pra cadastrar o contato.</li>
     </ul>
   `},
 ];
@@ -1250,21 +1293,29 @@ function renderPortfolio(){
     wrap.appendChild(msSection2);
   }
 
-  // ---- projetos com armadilhas de fila ativas (depósito de lixo / confunde com backlog) ----
-  const comArmadilha = projs.map(proj=>({proj, dep: armadilhaDepositoLixo(proj.id), back: armadilhaConfundeBacklog(proj.id)})).filter(x=>x.dep.ativo || x.back.ativo);
+  // ---- projetos com armadilhas ativas (depósito de lixo / backlog / fila crítica / autoridade) ----
+  const comArmadilha = projs.map(proj=>({
+    proj,
+    dep: armadilhaDepositoLixo(proj.id),
+    back: armadilhaConfundeBacklog(proj.id),
+    crit: armadilhaFilaCriticaLonga(proj.id),
+    aut: armadilhaGestorSemAutoridade(proj),
+  })).filter(x=>x.dep.ativo || x.back.ativo || x.crit.ativo || x.aut.ativo);
   if(comArmadilha.length){
     const armSection = document.createElement("div");
     armSection.className="card";
     armSection.style.marginTop="14px";
-    let html3 = `<h3 class="section-title">Armadilhas de fila ativas</h3>`;
-    comArmadilha.forEach(({proj, dep, back})=>{
+    let html3 = `<h3 class="section-title">Armadilhas ativas</h3>`;
+    comArmadilha.forEach(({proj, dep, back, crit, aut})=>{
       const descs = [];
       if(dep.ativo) descs.push(dep.count+"/"+dep.total+" baixa severidade");
       if(back.ativo) descs.push(back.count+"/"+back.total+" sem milestone");
+      if(crit.ativo) descs.push(crit.count+" críticas simultâneas (limite "+crit.limite+")");
+      if(aut.ativo) descs.push("sem contato em: "+aut.faltando.join(", "));
       html3 += `<div class="alert-row warn">
-        <div class="ico">🗑</div>
+        <div class="ico">${crit.ativo||aut.ativo?"⚠":"🗑"}</div>
         <div class="txt"><div class="t1">${escapeHtml(proj.nome)}</div><div class="t2">${descs.join(" · ")}</div></div>
-        <button class="btn sm" data-goto-project="${proj.id}" data-goto-tab="rotina">Ver detalhes</button>
+        <button class="btn sm" data-goto-project="${proj.id}" data-goto-tab="${aut.ativo && !dep.ativo && !back.ativo && !crit.ativo ? "milestones" : "rotina"}">Ver detalhes</button>
       </div>`;
     });
     armSection.innerHTML = html3;
@@ -1508,8 +1559,10 @@ function renderMoldura(proj){
   wrap.appendChild(abrCard);
 
   // Papéis do projeto — hoje só "Dono" (por pendência) e "Responsável" (por milestone)
-  // existiam como texto livre. O Patrocinador é o papel do projeto como um todo: quem
-  // decide mudança de escopo e para quem o escalonamento de "Patrocínio" aponta.
+  // existiam como texto livre. Patrocinador e Gestor são papéis do projeto como um
+  // todo; os três contatos de nível existem porque a régua de escalonamento só tem
+  // autoridade de verdade quando cada degrau aponta para uma pessoa nomeada — não
+  // basta o nível mais alto (Patrocínio) ter dono.
   const rolesCard = document.createElement("div");
   rolesCard.className="card";
   rolesCard.style.marginTop="14px";
@@ -1523,7 +1576,16 @@ function renderMoldura(proj){
         <input type="text" data-role-field="gestor" value="${escapeHtml(proj.gestor||"")}" placeholder="Nome de quem conduz a triagem e os ritos deste projeto">
       </div>
     </div>
-    <div class="kbd-hint">Dono (por pendência) e Responsável (por milestone) já são cadastrados nos próprios itens. Estes dois são os papéis do projeto como um todo.</div>
+    <div class="small muted" style="margin:12px 0 8px;">Contatos por nível de escalonamento — para quem cada gatilho automático aponta</div>
+    <div class="grid cols-3">
+      <div><label class="field-label">Coordenação (72h)</label>
+        <input type="text" data-role-field="contatoCoordenacao" value="${escapeHtml(proj.contatoCoordenacao||"")}" placeholder="Quem responde em 72h"></div>
+      <div><label class="field-label">Gerência (48h)</label>
+        <input type="text" data-role-field="contatoGerencia" value="${escapeHtml(proj.contatoGerencia||"")}" placeholder="Quem responde em 48h"></div>
+      <div><label class="field-label">Diretoria (24h)</label>
+        <input type="text" data-role-field="contatoDiretoria" value="${escapeHtml(proj.contatoDiretoria||"")}" placeholder="Quem responde em 24h"></div>
+    </div>
+    <div class="kbd-hint">Dono (por pendência) e Responsável (por milestone) já são cadastrados nos próprios itens. Estes campos são os papéis do projeto como um todo — sem eles, "sobe para Diretoria" é uma frase sem destinatário.</div>
   `;
   rolesCard.querySelectorAll("[data-role-field]").forEach(inp=>{
     inp.onblur = ()=>{ proj[inp.dataset.roleField]=inp.value.trim(); saveState(); showToast("Papéis do projeto atualizados"); };
@@ -1646,7 +1708,7 @@ function renderMoldura(proj){
   advDetails.innerHTML = `<summary style="cursor:pointer;font-weight:650;font-size:13px;color:var(--muted);">⚙ Configurações avançadas do projeto</summary>`;
 
   // ---- configuração de escalonamento por projeto ----
-  const cfg = proj.escalonamentoConfig || {ciclos:2, criticaDias:5};
+  const cfg = proj.escalonamentoConfig || {ciclos:2, criticaDias:5, limiteCriticas:5};
   const escCfgCard = document.createElement("div");
   escCfgCard.style.marginTop="14px";
   escCfgCard.innerHTML = `<h3 class="section-title">Configuração de escalonamento</h3>
@@ -1654,16 +1716,22 @@ function renderMoldura(proj){
     <div class="field-row">
       <div class="field"><label class="field-label">Ciclos sem movimento até subir de nível</label><input type="number" min="1" id="cfg-ciclos" value="${cfg.ciclos}"></div>
       <div class="field"><label class="field-label">Dias em crítica até acionar patrocínio</label><input type="number" min="1" id="cfg-critica" value="${cfg.criticaDias}"></div>
+      <div class="field"><label class="field-label">Limite de críticas simultâneas</label><input type="number" min="1" id="cfg-limite-critica" value="${cfg.limiteCriticas||5}"></div>
     </div>`;
   advDetails.appendChild(escCfgCard);
   escCfgCard.querySelector("#cfg-ciclos").onchange = ()=>{
-    proj.escalonamentoConfig = proj.escalonamentoConfig || {ciclos:2, criticaDias:5};
+    proj.escalonamentoConfig = proj.escalonamentoConfig || {ciclos:2, criticaDias:5, limiteCriticas:5};
     proj.escalonamentoConfig.ciclos = Math.max(1, Number(escCfgCard.querySelector("#cfg-ciclos").value)||2);
     saveState(); showToast("Configuração de escalonamento salva");
   };
   escCfgCard.querySelector("#cfg-critica").onchange = ()=>{
-    proj.escalonamentoConfig = proj.escalonamentoConfig || {ciclos:2, criticaDias:5};
+    proj.escalonamentoConfig = proj.escalonamentoConfig || {ciclos:2, criticaDias:5, limiteCriticas:5};
     proj.escalonamentoConfig.criticaDias = Math.max(1, Number(escCfgCard.querySelector("#cfg-critica").value)||5);
+    saveState(); showToast("Configuração de escalonamento salva");
+  };
+  escCfgCard.querySelector("#cfg-limite-critica").onchange = ()=>{
+    proj.escalonamentoConfig = proj.escalonamentoConfig || {ciclos:2, criticaDias:5, limiteCriticas:5};
+    proj.escalonamentoConfig.limiteCriticas = Math.max(1, Number(escCfgCard.querySelector("#cfg-limite-critica").value)||5);
     saveState(); showToast("Configuração de escalonamento salva");
   };
 
@@ -2008,6 +2076,20 @@ function renderRitos(proj){
   }
   wrap.appendChild(diario);
 
+  // ---- regras de mesa: referência sempre disponível, mas fora do caminho ----
+  const regrasDetails = document.createElement("details");
+  regrasDetails.className="card";
+  regrasDetails.style.marginTop="14px";
+  regrasDetails.innerHTML = `<summary style="cursor:pointer;font-weight:650;font-size:13px;color:var(--muted);">📋 Regras de mesa (diário e semanal)</summary>
+    <ul style="margin:12px 0 2px;padding-left:20px;font-size:13px;line-height:1.9;">
+      <li>Solução técnica não se discute na mesa — quem precisar, marca sessão separada.</li>
+      <li>Toda saída da reunião é uma ação com nome de pessoa e data.</li>
+      <li>Item sem movimento em 2 ciclos aciona escalonamento — automático, sem exceção.</li>
+      <li>Fechar exige evidência. Ninguém fecha pendência "de boca".</li>
+      <li>A reunião começa e termina no horário, com ou sem todo mundo presente.</li>
+    </ul>`;
+  wrap.appendChild(regrasDetails);
+
   // ---- rito semanal ----
   const semanal = document.createElement("div");
   semanal.className="card";
@@ -2056,10 +2138,12 @@ function renderRitos(proj){
   }
   wrap.appendChild(escCard);
 
-  // ---- armadilhas comuns — as duas que hoje não tinham vigilância ----
+  // ---- armadilhas comuns ----
   const depLixo = armadilhaDepositoLixo(proj.id);
   const confBacklog = armadilhaConfundeBacklog(proj.id);
-  if(depLixo.ativo || confBacklog.ativo){
+  const filaCritica = armadilhaFilaCriticaLonga(proj.id);
+  const semAutoridade = armadilhaGestorSemAutoridade(proj);
+  if(depLixo.ativo || confBacklog.ativo || filaCritica.ativo || semAutoridade.ativo){
     const armCard = document.createElement("div");
     armCard.className="card";
     armCard.style.marginTop="14px";
@@ -2085,6 +2169,26 @@ function renderRitos(proj){
         <button class="btn sm" id="btn-ver-backlog">Ver na fila</button>
       </div>`;
     }
+    if(filaCritica.ativo){
+      armHtml += `<div class="alert-row warn">
+        <div class="ico">🔥</div>
+        <div class="txt">
+          <div class="t1">Fila crítica longa demais</div>
+          <div class="t2">${filaCritica.count} pendência(s) crítica(s) simultâneas — acima do limite de ${filaCritica.limite}. Foco é recurso escasso: se tudo é crítico, na prática nada é. Rebaixe as menos urgentes ou feche itens mortos.</div>
+        </div>
+        <button class="btn sm" id="btn-ver-criticas">Ver na fila</button>
+      </div>`;
+    }
+    if(semAutoridade.ativo){
+      armHtml += `<div class="alert-row warn">
+        <div class="ico">👤</div>
+        <div class="txt">
+          <div class="t1">Gestor sem autoridade definida</div>
+          <div class="t2">Nível(is) sem contato nomeado: ${semAutoridade.faltando.join(", ")}. Sem isso, a régua de escalonamento aponta pra um cargo vazio.</div>
+        </div>
+        <button class="btn sm" id="btn-ir-papeis">Cadastrar em Milestones</button>
+      </div>`;
+    }
     armCard.innerHTML = armHtml;
     wrap.appendChild(armCard);
     if(armCard.querySelector("#btn-ver-deplixo")) armCard.querySelector("#btn-ver-deplixo").onclick = ()=>{
@@ -2095,6 +2199,15 @@ function renderRitos(proj){
     if(armCard.querySelector("#btn-ver-backlog")) armCard.querySelector("#btn-ver-backlog").onclick = ()=>{
       state.filaFilterPreset = {projectId:proj.id, ms:"none"};
       state.activeTab = "fila";
+      persist();
+    };
+    if(armCard.querySelector("#btn-ver-criticas")) armCard.querySelector("#btn-ver-criticas").onclick = ()=>{
+      state.filaFilterPreset = {projectId:proj.id, sev:"critica"};
+      state.activeTab = "fila";
+      persist();
+    };
+    if(armCard.querySelector("#btn-ir-papeis")) armCard.querySelector("#btn-ir-papeis").onclick = ()=>{
+      state.activeTab = "milestones";
       persist();
     };
   }
@@ -2194,7 +2307,41 @@ function renderTendencia(proj){
   `;
   wrap.appendChild(stats);
 
-  // checkpoint por milestone
+  // ---- por tipo: onde o projeto trava ----
+  const tipoDist = distribuicaoPorTipo(proj.id, true);
+  const tipoCard = document.createElement("div");
+  tipoCard.className="card";
+  tipoCard.style.marginTop="14px";
+  tipoCard.innerHTML = `<h3 class="section-title">Pendências abertas por tipo — onde o projeto trava</h3>`;
+  if(tipoDist.total===0){
+    tipoCard.innerHTML += `<div class="empty-state" style="padding:18px 0;">Nenhuma pendência qualificada em aberto ainda.</div>`;
+  } else {
+    let rows = "";
+    let maxCount = 0;
+    Object.keys(TIPOS).forEach(k=>{ if(tipoDist.counts[k]>maxCount) maxCount=tipoDist.counts[k]; });
+    Object.entries(TIPOS).forEach(([k,v])=>{
+      const c = tipoDist.counts[k];
+      const pct = tipoDist.total ? Math.round((c/tipoDist.total)*100) : 0;
+      const barPct = maxCount ? Math.round((c/maxCount)*100) : 0;
+      rows += `<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+        <div style="width:150px;flex:none;font-size:12.5px;font-weight:600;">${v.label}</div>
+        <div style="flex:1;background:var(--paper);border-radius:6px;height:18px;overflow:hidden;">
+          <div style="width:${barPct}%;background:${v.cor};height:100%;"></div>
+        </div>
+        <div style="width:70px;flex:none;text-align:right;font-family:var(--mono);font-size:12px;">${c} (${pct}%)</div>
+      </div>`;
+    });
+    tipoCard.innerHTML += rows;
+    const tecnicaPct = tipoDist.total ? Math.round((tipoDist.counts.tecnica/tipoDist.total)*100) : 0;
+    if(tecnicaPct < 40){
+      tipoCard.innerHTML += `<div class="kbd-hint">💡 Só ${tecnicaPct}% é técnica — a maior parte do que trava este projeto não se resolve com esforço da equipe. Vale checar se decisão, dependência e recurso estão sendo escalados de verdade, e não empurrados pro time como se fossem tarefa técnica.</div>`;
+    } else {
+      tipoCard.innerHTML += `<div class="kbd-hint">A maioria das pendências abertas é técnica (${tecnicaPct}%) — rota de destrave é capacidade do time.</div>`;
+    }
+  }
+  wrap.appendChild(tipoCard);
+
+  // ---- checkpoint por milestone ----
   const cpCard = document.createElement("div");
   cpCard.className="card";
   cpCard.style.marginTop="14px";
@@ -2216,10 +2363,19 @@ function renderTendencia(proj){
         </div>
         <span class="badge ${risk==='ok'?'ok':(risk==='alta'?'alta':'critica')}">${folga}d folga</span>
       </div>
-      <div class="actions">
-        <button class="btn sm" data-cp="mantem" data-ms="${m.id}">Mantém a data</button>
-        <button class="btn sm" data-cp="reduz" data-ms="${m.id}">Reduz o escopo</button>
-        <button class="btn sm" data-cp="renegocia" data-ms="${m.id}">Renegocia o prazo</button>
+      <div style="margin-top:10px;">
+        <div class="triagem-opt">
+          <div class="to-txt"><div class="to-t">Mantém a data</div><div class="to-d">Folga suficiente e vazão saudável — segue o plano.</div></div>
+          <button class="btn sm" data-cp="mantem" data-ms="${m.id}">Mantém a data</button>
+        </div>
+        <div class="triagem-opt">
+          <div class="to-txt"><div class="to-t">Reduz o escopo</div><div class="to-d">Data é inegociável, folga acabou — corta com aceite formal do patrocinador.</div></div>
+          <button class="btn sm" data-cp="reduz" data-ms="${m.id}">Reduz o escopo</button>
+        </div>
+        <div class="triagem-opt">
+          <div class="to-txt"><div class="to-t">Renegocia o prazo</div><div class="to-d">Escopo é inegociável, folga acabou — nova data justificada pelos dados da fila.</div></div>
+          <button class="btn sm" data-cp="renegocia" data-ms="${m.id}">Renegocia o prazo</button>
+        </div>
       </div>
       ${m.decisoes.length ? `<div style="margin-top:10px;">` + m.decisoes.slice().reverse().slice(0,3).map(d=>
         `<div class="hist-item"><span class="d">${fmtDate(d.data)}</span> — <strong>${d.tipo}</strong>: ${escapeHtml(d.justificativa)}${d.autor?` <span class="muted">· ${escapeHtml(d.autor)}</span>`:""}</div>`).join("") + `</div>` : ""}
@@ -2748,6 +2904,13 @@ function openNovoProjetoModal(){
       <div class="field"><label class="field-label">Fora do escopo</label><textarea id="np-fora"></textarea></div>
       <div class="field"><label class="field-label">Premissas do prazo</label><textarea id="np-premissas"></textarea></div>
       <div class="field"><label class="field-label">Patrocinador (decide mudança de escopo e recebe escalonamento de Patrocínio)</label><input type="text" id="np-patrocinador" placeholder="Ex: Roberto Simões (Diretor Financeiro)"></div>
+      <div class="field"><label class="field-label">Gestor (conduz a triagem e os ritos)</label><input type="text" id="np-gestor" placeholder="Ex: Ana Beatriz"></div>
+      <div class="small muted" style="margin:4px 0 8px;">Contatos por nível de escalonamento (dá pra preencher depois, na Moldura)</div>
+      <div class="field-row">
+        <div class="field"><label class="field-label">Coordenação</label><input type="text" id="np-coord" placeholder="72h"></div>
+        <div class="field"><label class="field-label">Gerência</label><input type="text" id="np-ger" placeholder="48h"></div>
+        <div class="field"><label class="field-label">Diretoria</label><input type="text" id="np-dir" placeholder="24h"></div>
+      </div>
     </div>
     <div class="mb-foot"><button class="btn ghost" id="np-cancel">Cancelar</button><button class="btn primary" id="np-save">Criar projeto</button></div>
   </div>`;
@@ -2767,8 +2930,12 @@ function openNovoProjetoModal(){
       fora: modal.querySelector("#np-fora").value.trim(),
       premissas: modal.querySelector("#np-premissas").value.trim(),
       patrocinador: modal.querySelector("#np-patrocinador").value.trim(),
+      gestor: modal.querySelector("#np-gestor").value.trim(),
+      contatoCoordenacao: modal.querySelector("#np-coord").value.trim(),
+      contatoGerencia: modal.querySelector("#np-ger").value.trim(),
+      contatoDiretoria: modal.querySelector("#np-dir").value.trim(),
       seq:0, criadoEm: nowISO(), milestones:[],
-      arquivado:false, escalonamentoConfig:{ciclos:2, criticaDias:5},
+      arquivado:false, escalonamentoConfig:{ciclos:2, criticaDias:5, limiteCriticas:5},
       molduraHistorico:[],
     };
     state.projects.push(proj);
@@ -2849,6 +3016,15 @@ function reportForProject(proj){
   lines.push("- Vazão (última semana): "+vazaoRate+" (resolvidas ÷ abertas)");
   lines.push("- Idade média das pendências vivas: "+idadeMedia(proj.id)+" dias");
   lines.push("- Envelhecidas (2+ ciclos sem movimento): "+envelhecidas(proj.id));
+  lines.push("");
+  lines.push("## Onde o projeto trava (pendências abertas por tipo)");
+  const tipoDist = distribuicaoPorTipo(proj.id, true);
+  if(tipoDist.total===0){ lines.push("Nenhuma pendência qualificada em aberto."); }
+  else Object.entries(TIPOS).forEach(([k,v])=>{
+    const c = tipoDist.counts[k];
+    const pct = tipoDist.total ? Math.round((c/tipoDist.total)*100) : 0;
+    lines.push("- "+v.label+": "+c+" ("+pct+"%)");
+  });
   lines.push("");
   lines.push("## Pendências críticas abertas");
   const criticas = pendenciasDoProjeto(proj.id).filter(isAberta).filter(p=>p.severidade==="critica");
