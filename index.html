@@ -1,0 +1,2990 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fila — Gestão de Pendências</title>
+<style>
+:root{
+  --ink:#10161F;
+  --ink-2:#1A2230;
+  --ink-3:#242E40;
+  --paper:#F3F4F6;
+  --surface:#FFFFFF;
+  --border:#E2E5EA;
+  --border-2:#D3D7DE;
+  --text:#10161F;
+  --muted:#63697A;
+  --muted-2:#8A90A0;
+  --accent:#B5541B;
+  --accent-ink:#8F4315;
+  --accent-soft:#F3E3D8;
+  --critica:#C4292E;
+  --critica-soft:#FAE1E1;
+  --alta:#B4720A;
+  --alta-soft:#FBECD3;
+  --media:#2058A8;
+  --media-soft:#DEE9F9;
+  --baixa:#63697A;
+  --baixa-soft:#E7E8EC;
+  --ok:#2E7D4F;
+  --ok-soft:#DFF0E6;
+  --mono: ui-monospace, "SF Mono", "Cascadia Mono", "Consolas", monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --r-sm:6px;
+  --r-md:10px;
+  --r-lg:14px;
+  --shadow-1: 0 1px 2px rgba(16,22,31,.06), 0 1px 1px rgba(16,22,31,.04);
+  --shadow-2: 0 8px 24px rgba(16,22,31,.12), 0 2px 6px rgba(16,22,31,.08);
+}
+*{box-sizing:border-box;}
+html,body{height:100%;}
+body{
+  margin:0;
+  font-family:var(--sans);
+  color:var(--text);
+  background:var(--paper);
+  font-size:14px;
+  -webkit-font-smoothing:antialiased;
+}
+button{font-family:inherit;}
+::selection{background:var(--accent-soft);}
+
+/* ---------- layout shell ---------- */
+#app{display:flex; height:100vh; overflow:hidden;}
+
+/* SIDEBAR */
+#sidebar{
+  width:260px; min-width:260px;
+  background:var(--ink);
+  color:#EDEEF2;
+  display:flex; flex-direction:column;
+  height:100%;
+}
+.brand{
+  padding:20px 18px 14px;
+  border-bottom:1px solid rgba(255,255,255,.08);
+}
+.brand .brand-mark{
+  font-family:var(--mono);
+  font-size:11px;
+  letter-spacing:.14em;
+  color:var(--accent);
+  text-transform:uppercase;
+  margin-bottom:4px;
+}
+.brand h1{
+  font-size:18px; margin:0; font-weight:650; letter-spacing:-.01em;
+}
+.brand p{
+  margin:4px 0 0; font-size:12px; color:#9CA2B4; line-height:1.4;
+}
+.nav-section{padding:14px 10px 6px;}
+.nav-label{
+  font-size:10.5px; text-transform:uppercase; letter-spacing:.12em;
+  color:#6C7386; padding:0 8px 6px; font-weight:600;
+}
+.nav-item{
+  display:flex; align-items:center; gap:10px;
+  padding:9px 10px; border-radius:var(--r-sm);
+  cursor:pointer; color:#C7CBD6; font-size:13.5px;
+  margin-bottom:2px; transition:background .12s;
+  border:none; background:none; width:100%; text-align:left;
+}
+.nav-item:hover{background:rgba(255,255,255,.06); color:#fff;}
+.nav-item.active{background:var(--ink-3); color:#fff; font-weight:600;}
+.nav-item .dot{width:8px;height:8px;border-radius:50%;flex:none;}
+.nav-item .n-badge{
+  margin-left:auto; font-family:var(--mono); font-size:11px;
+  background:rgba(255,255,255,.08); padding:1px 7px; border-radius:20px; color:#D7DAE3;
+}
+.nav-item .n-badge.hot{background:var(--critica); color:#fff;}
+.project-list{flex:1; overflow-y:auto; padding-bottom:10px;}
+.sidebar-user{padding:12px 14px; border-top:1px solid rgba(255,255,255,.08);}
+.sidebar-user .lbl{font-size:9.5px; text-transform:uppercase; letter-spacing:.1em; color:#6C7386; margin-bottom:5px;}
+.sidebar-user button{
+  width:100%; text-align:left; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.1);
+  color:#EDEEF2; padding:7px 10px; border-radius:var(--r-sm); font-size:13px; cursor:pointer;
+}
+.sidebar-user button:hover{background:rgba(255,255,255,.09);}
+.sidebar-footer{
+  padding:12px 14px; border-top:1px solid rgba(255,255,255,.08);
+  display:flex; gap:8px;
+}
+.sidebar-footer button{
+  flex:1; font-size:12px; padding:7px 8px; border-radius:var(--r-sm);
+  border:1px solid rgba(255,255,255,.14); background:transparent; color:#B8BDC9;
+  cursor:pointer;
+}
+.sidebar-footer button:hover{background:rgba(255,255,255,.08); color:#fff;}
+
+/* MAIN */
+#main{flex:1; display:flex; flex-direction:column; min-width:0; height:100%;}
+#topbar{
+  padding:16px 28px; background:var(--surface); border-bottom:1px solid var(--border);
+  display:flex; align-items:center; gap:16px; flex:none;
+}
+#topbar .title-block h2{margin:0; font-size:19px; font-weight:650; letter-spacing:-.01em;}
+#topbar .title-block .sub{font-size:12.5px; color:var(--muted); margin-top:2px;}
+.ribbon{
+  margin-left:auto; display:flex; gap:0; font-family:var(--mono); font-size:11.5px;
+  border:1px solid var(--border-2); border-radius:var(--r-md); overflow:hidden;
+}
+.ribbon .seg{
+  padding:8px 14px; display:flex; flex-direction:column; gap:2px; border-right:1px solid var(--border-2);
+  min-width:88px;
+}
+.ribbon .seg:last-child{border-right:none;}
+.ribbon .seg .k{color:var(--muted-2); text-transform:uppercase; letter-spacing:.08em; font-size:9.5px;}
+.ribbon .seg .v{color:var(--text); font-weight:700; font-size:15px;}
+.ribbon .seg.layer-1{background:#FBF7F3;}
+.ribbon .seg.layer-2{background:#F5F7FB;}
+.ribbon .seg.layer-3{background:#F4F8F5;}
+
+#tabs{
+  display:flex; gap:2px; padding:0 28px; background:var(--surface); border-bottom:1px solid var(--border);
+  flex:none;
+}
+.tab-btn{
+  padding:11px 14px; border:none; background:none; cursor:pointer; font-size:13.5px;
+  color:var(--muted); border-bottom:2px solid transparent; font-weight:550; margin-bottom:-1px;
+}
+.tab-btn:hover{color:var(--text);}
+.tab-btn.active{color:var(--accent-ink); border-bottom-color:var(--accent); font-weight:650;}
+.tab-desc{
+  padding:9px 28px; background:#FAFAFA; border-bottom:1px solid var(--border);
+  font-size:12.5px; color:var(--muted); flex:none;
+}
+
+#view{flex:1; overflow-y:auto; padding:24px 28px 60px;}
+
+/* ---------- generic components ---------- */
+.card{
+  background:var(--surface); border:1px solid var(--border); border-radius:var(--r-lg);
+  padding:18px 20px;
+}
+.card + .card{margin-top:14px;}
+.grid{display:grid; gap:14px;}
+.grid.cols-2{grid-template-columns:1fr 1fr;}
+.grid.cols-3{grid-template-columns:repeat(3,1fr);}
+.grid.cols-4{grid-template-columns:repeat(4,1fr);}
+@media (max-width:1100px){.grid.cols-4{grid-template-columns:repeat(2,1fr);} .grid.cols-3{grid-template-columns:repeat(2,1fr);}}
+
+h3.section-title{
+  font-size:11px; text-transform:uppercase; letter-spacing:.1em; color:var(--muted-2);
+  font-weight:700; margin:0 0 10px;
+}
+.stat-card{
+  background:var(--surface); border:1px solid var(--border); border-radius:var(--r-lg);
+  padding:16px 18px;
+}
+.stat-card .label{font-size:11.5px; color:var(--muted); font-weight:600; margin-bottom:6px;}
+.stat-card .value{font-family:var(--mono); font-size:26px; font-weight:700; letter-spacing:-.02em;}
+.stat-card .hint{font-size:11.5px; color:var(--muted-2); margin-top:4px;}
+.stat-card.warn .value{color:var(--critica);}
+.stat-card.amber .value{color:var(--alta);}
+.stat-card.ok .value{color:var(--ok);}
+
+.btn{
+  border:1px solid var(--border-2); background:var(--surface); padding:8px 14px;
+  border-radius:var(--r-sm); cursor:pointer; font-size:13px; font-weight:600; color:var(--text);
+  display:inline-flex; align-items:center; gap:6px;
+}
+.btn:hover{border-color:var(--muted-2); background:#FAFAFB;}
+.btn.primary{background:var(--accent); border-color:var(--accent); color:#fff;}
+.btn.primary:hover{background:var(--accent-ink); border-color:var(--accent-ink);}
+.btn.ghost{border-color:transparent; background:transparent;}
+.btn.ghost:hover{background:var(--paper);}
+.btn.danger{color:var(--critica); border-color:var(--critica-soft);}
+.btn.danger:hover{background:var(--critica-soft);}
+.btn.sm{padding:5px 10px; font-size:12px;}
+.btn:disabled{opacity:.45; cursor:not-allowed;}
+
+.badge{
+  display:inline-flex; align-items:center; gap:5px; font-size:11px; font-weight:700;
+  padding:3px 9px; border-radius:20px; font-family:var(--mono); text-transform:uppercase; letter-spacing:.03em;
+}
+.badge.critica{background:var(--critica-soft); color:var(--critica);}
+.badge.alta{background:var(--alta-soft); color:var(--alta);}
+.badge.media{background:var(--media-soft); color:var(--media);}
+.badge.baixa{background:var(--baixa-soft); color:var(--baixa);}
+.badge.ok{background:var(--ok-soft); color:var(--ok);}
+.badge.neutral{background:var(--paper); color:var(--muted); border:1px solid var(--border-2);}
+
+input[type=text], input[type=date], input[type=number], select, textarea{
+  width:100%; border:1px solid var(--border-2); border-radius:var(--r-sm); padding:8px 10px;
+  font-size:13.5px; font-family:inherit; background:#fff; color:var(--text);
+}
+textarea{resize:vertical; min-height:60px;}
+label.field-label{font-size:12px; font-weight:650; color:var(--muted); display:block; margin-bottom:5px;}
+.field{margin-bottom:12px;}
+.field .help{font-size:11.5px; color:var(--muted-2); margin-top:4px; line-height:1.4;}
+.field-row{display:flex; gap:12px;}
+.field-row > .field{flex:1;}
+
+table.data{width:100%; border-collapse:collapse; font-size:13px;}
+table.data th{
+  text-align:left; font-size:10.5px; text-transform:uppercase; letter-spacing:.06em;
+  color:var(--muted-2); padding:8px 10px; border-bottom:1px solid var(--border); font-weight:700;
+}
+table.data td{padding:10px 10px; border-bottom:1px solid var(--border); vertical-align:middle;}
+table.data tr:last-child td{border-bottom:none;}
+table.data tr.row-click{cursor:pointer;}
+table.data tr.row-click:hover{background:var(--paper);}
+.mono{font-family:var(--mono);}
+.muted{color:var(--muted);}
+.small{font-size:12px;}
+
+.empty-state{
+  text-align:center; padding:50px 20px; color:var(--muted);
+}
+.empty-state .big{font-size:15px; font-weight:650; color:var(--text); margin-bottom:6px;}
+
+/* modal / drawer */
+.overlay{
+  position:fixed; inset:0; background:rgba(16,22,31,.42); display:flex; justify-content:flex-end;
+  z-index:50; animation:fadeIn .15s ease;
+}
+@keyframes fadeIn{from{opacity:0;} to{opacity:1;}}
+.drawer{
+  width:560px; max-width:92vw; background:var(--surface); height:100%; overflow-y:auto;
+  box-shadow:var(--shadow-2); animation:slideIn .18s ease;
+  display:flex; flex-direction:column;
+}
+@keyframes slideIn{from{transform:translateX(24px); opacity:0;} to{transform:translateX(0); opacity:1;}}
+.drawer-head{
+  padding:20px 24px 14px; border-bottom:1px solid var(--border); position:sticky; top:0; background:var(--surface); z-index:2;
+}
+.drawer-head .id{font-family:var(--mono); font-size:11.5px; color:var(--muted-2); margin-bottom:4px;}
+.drawer-head h2{margin:0; font-size:17px; font-weight:650; line-height:1.35;}
+.drawer-body{padding:18px 24px 40px;}
+.drawer-close{
+  position:absolute; top:16px; right:18px; border:none; background:none; font-size:20px; color:var(--muted);
+  cursor:pointer; line-height:1;
+}
+
+.modal-center{position:fixed; inset:0; background:rgba(16,22,31,.42); display:flex; align-items:center; justify-content:center; z-index:60;}
+.modal-box{background:#fff; border-radius:var(--r-lg); box-shadow:var(--shadow-2); width:480px; max-width:92vw; max-height:88vh; overflow-y:auto;}
+.modal-box .mb-head{padding:18px 22px; border-bottom:1px solid var(--border); font-weight:650; font-size:15.5px;}
+.modal-box .mb-body{padding:18px 22px;}
+.modal-box .mb-foot{padding:14px 22px; border-top:1px solid var(--border); display:flex; justify-content:flex-end; gap:8px;}
+
+/* central de ajuda — painel lateral persistente */
+#help-backdrop{position:fixed; inset:0; background:rgba(16,22,31,.35); z-index:99; display:none;}
+#help-backdrop.open{display:block;}
+#help-drawer{
+  position:fixed; top:0; right:-440px; width:420px; max-width:92vw; height:100vh; background:#fff;
+  box-shadow:-10px 0 30px rgba(16,22,31,.18); z-index:100; transition:right .22s ease;
+  display:flex; flex-direction:column;
+}
+#help-drawer.open{right:0;}
+#help-drawer .hd-head{padding:18px 20px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex:none;}
+#help-drawer .hd-head h2{font-size:16px; margin:0;}
+#help-drawer .hd-head .sub{font-size:12px; color:var(--muted); margin-top:4px;}
+#help-drawer .hd-close{border:none; background:none; font-size:20px; color:var(--muted); cursor:pointer; line-height:1;}
+#help-drawer .hd-body{padding:16px 20px; overflow-y:auto; flex:1;}
+.help-topic{border:1px solid var(--border); border-radius:var(--r-md); margin-bottom:10px; overflow:hidden;}
+.help-topic[open]{border-color:var(--accent);}
+.help-topic summary{padding:11px 13px; cursor:pointer; font-weight:650; font-size:13px; background:var(--paper); list-style:none;}
+.help-topic summary::-webkit-details-marker{display:none;}
+.help-topic summary::before{content:"▸ "; color:var(--muted-2);}
+.help-topic[open] summary::before{content:"▾ "; color:var(--accent);}
+.help-topic.current summary{background:var(--accent-soft);}
+.help-topic .ht-body{padding:4px 13px 13px; font-size:12.5px; line-height:1.65; color:var(--muted);}
+.help-topic .ht-body p{margin:0 0 8px;}
+.help-topic .ht-body ul{margin:0 0 8px; padding-left:18px;}
+.help-topic .ht-body li{margin-bottom:5px;}
+.help-topic .ht-body strong{color:var(--ink);}
+.help-you-are-here{display:inline-block;font-size:10.5px;font-weight:700;color:var(--accent);background:#fff;border:1px solid var(--accent);border-radius:20px;padding:1px 8px;margin-left:6px;vertical-align:middle;}
+
+/* tela de login */
+#login-screen{position:fixed; inset:0; z-index:500; display:flex; align-items:center; justify-content:center; background:linear-gradient(135deg,#eef1f5,#e4e9f0);}
+#login-screen.hidden{display:none;}
+.login-box{background:#fff; border-radius:var(--r-lg); box-shadow:var(--shadow-2); padding:34px 34px 30px; width:360px; max-width:90vw;}
+.login-box h1{margin:2px 0 0; font-size:22px;}
+.login-sub{color:var(--muted); font-size:12.5px; margin:4px 0 22px;}
+.login-error{color:var(--critica); font-size:12.5px; margin:10px 0 0; display:none;}
+.login-error.show{display:block;}
+.login-hint{color:var(--muted-2); font-size:11.5px; margin-top:16px; text-align:center;}
+
+/* stage stepper */
+.stepper{display:flex; align-items:center; margin:6px 0 20px; overflow-x:auto; padding-bottom:2px;}
+.stepper .step{
+  display:flex; flex-direction:column; align-items:center; gap:5px; flex:none; width:70px; position:relative;
+}
+.stepper .step .circ{
+  width:26px; height:26px; border-radius:50%; background:var(--paper); border:1.5px solid var(--border-2);
+  display:flex; align-items:center; justify-content:center; font-family:var(--mono); font-size:11px; font-weight:700;
+  color:var(--muted-2);
+}
+.stepper .step.done .circ{background:var(--ok); border-color:var(--ok); color:#fff;}
+.stepper .step.current .circ{background:var(--accent); border-color:var(--accent); color:#fff;}
+.stepper .step .lbl{font-size:9.5px; text-align:center; color:var(--muted-2); line-height:1.2;}
+.stepper .step.current .lbl, .stepper .step.done .lbl{color:var(--text); font-weight:600;}
+.stepper .line{flex:1; height:1.5px; background:var(--border-2); margin-bottom:20px; min-width:8px;}
+.stepper .line.done{background:var(--ok);}
+
+.action-box{
+  background:var(--paper); border:1px solid var(--border); border-radius:var(--r-md);
+  padding:16px; margin-bottom:16px;
+}
+.action-box h4{margin:0 0 10px; font-size:13px; font-weight:700;}
+.action-box .actions{display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;}
+
+.triagem-opt{
+  display:flex; align-items:center; gap:12px; justify-content:space-between;
+  background:#fff; border:1.5px solid var(--border-2); border-radius:var(--r-md);
+  padding:11px 14px; margin-bottom:8px;
+}
+.triagem-opt .to-txt{flex:1;}
+.triagem-opt .to-t{font-weight:650; font-size:13px;}
+.triagem-opt .to-d{font-size:12px; color:var(--muted); margin-top:2px;}
+.triagem-opt button{flex:none;}
+
+.hist-item{
+  border-left:2px solid var(--border-2); padding:2px 0 12px 14px; margin-left:5px; position:relative; font-size:12.5px;
+}
+.hist-item::before{content:''; position:absolute; left:-5px; top:3px; width:8px; height:8px; border-radius:50%; background:var(--muted-2);}
+.hist-item .d{color:var(--muted-2); font-family:var(--mono); font-size:11px;}
+
+.chip-select{display:flex; gap:6px; flex-wrap:wrap;}
+.chip{
+  padding:6px 12px; border-radius:20px; border:1.5px solid var(--border-2); cursor:pointer; font-size:12.5px; font-weight:600;
+  background:#fff; color:var(--muted);
+}
+.chip.on{border-color:var(--accent); background:var(--accent-soft); color:var(--accent-ink);}
+
+.kbd-hint{font-size:11px; color:var(--muted-2); font-style:italic; margin-top:6px;}
+
+/* mini bar chart */
+.barchart{display:flex; align-items:flex-end; gap:8px; height:140px; padding-top:10px;}
+.barchart .bargroup{flex:1; display:flex; flex-direction:column; align-items:center; gap:4px; height:100%; justify-content:flex-end;}
+.barchart .bars{display:flex; gap:2px; align-items:flex-end; height:110px;}
+.barchart .bar{width:11px; border-radius:2px 2px 0 0;}
+.barchart .bar.open{background:var(--alta);}
+.barchart .bar.closed{background:var(--ok);}
+.barchart .xlabel{font-size:10px; color:var(--muted-2); font-family:var(--mono);}
+
+.legend{display:flex; gap:16px; font-size:11.5px; color:var(--muted); margin-top:8px;}
+.legend span{display:inline-flex; align-items:center; gap:5px;}
+.legend i{width:9px; height:9px; border-radius:2px; display:inline-block;}
+
+.progress-track{height:8px; border-radius:6px; background:var(--border); overflow:hidden;}
+.progress-fill{height:100%; border-radius:6px;}
+
+.alert-row{
+  display:flex; gap:12px; align-items:flex-start; padding:12px 14px; border-radius:var(--r-md);
+  border:1px solid var(--border); background:var(--surface); margin-bottom:8px;
+}
+.alert-row .ico{
+  width:28px; height:28px; border-radius:50%; flex:none; display:flex; align-items:center; justify-content:center;
+  font-weight:800; font-size:13px; font-family:var(--mono);
+}
+.alert-row.crit .ico{background:var(--critica-soft); color:var(--critica);}
+.alert-row.warn .ico{background:var(--alta-soft); color:var(--alta);}
+.alert-row .txt{flex:1;}
+.alert-row .txt .t1{font-weight:650; font-size:13px;}
+.alert-row .txt .t2{font-size:12px; color:var(--muted); margin-top:2px;}
+
+.toast{
+  position:fixed; bottom:22px; left:50%; transform:translateX(-50%); background:var(--ink); color:#fff;
+  padding:11px 20px; border-radius:var(--r-md); font-size:13px; box-shadow:var(--shadow-2); z-index:100;
+  animation:fadeIn .15s ease; display:flex; align-items:center; gap:8px;
+}
+.toast .dot{width:7px;height:7px;border-radius:50%; background:var(--ok);}
+
+.color-pick{display:flex; gap:8px; flex-wrap:wrap;}
+.color-pick .sw{width:26px; height:26px; border-radius:50%; cursor:pointer; border:2px solid transparent;}
+.color-pick .sw.sel{border-color:var(--ink);}
+
+.icon-btn{border:none; background:none; cursor:pointer; color:var(--muted); font-size:15px; padding:4px 6px; border-radius:6px;}
+.icon-btn:hover{background:var(--paper); color:var(--text);}
+
+.milestone-card{border:1px solid var(--border); border-radius:var(--r-md); padding:14px 16px; margin-bottom:10px; background:#fff;}
+.milestone-card.is-done{border-color:var(--ok); background:var(--ok-soft);}
+.milestone-card .mh{display:flex; justify-content:space-between; align-items:flex-start; gap:10px;}
+.milestone-card .mh .nm{font-weight:650; font-size:14px;}
+.milestone-card .crit{font-size:12px; color:var(--muted); margin-top:6px; line-height:1.5;}
+
+::-webkit-scrollbar{width:9px; height:9px;}
+::-webkit-scrollbar-thumb{background:#D3D7DE; border-radius:8px;}
+::-webkit-scrollbar-track{background:transparent;}
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="sidebar">
+    <div class="brand">
+      <div class="brand-mark">Método 3 camadas</div>
+      <h1>Fila</h1>
+      <p>Gestão de pendências entre projetos — moldura, fila e ritos.</p>
+    </div>
+    <div class="nav-section">
+      <button class="nav-item" data-portfolio="1" id="nav-portfolio">
+        <span class="dot" style="background:var(--accent)"></span>
+        Painel executivo
+      </button>
+      <button class="nav-item" data-workload="1" id="nav-workload">
+        <span class="dot" style="background:var(--media)"></span>
+        Carga de trabalho
+      </button>
+    </div>
+    <div class="nav-section" style="padding-top:4px;">
+      <div class="nav-label">Projetos</div>
+      <div class="project-list" id="project-list"></div>
+    </div>
+    <div class="sidebar-user" id="sidebar-user"></div>
+    <div class="sidebar-footer">
+      <button id="btn-guia" style="flex:none;">📖 Central de Ajuda</button>
+    </div>
+    <div class="sidebar-footer">
+      <button id="btn-new-project">+ Projeto</button>
+      <button id="btn-export">Exportar</button>
+      <button id="btn-import">Importar</button>
+      <button id="btn-logout" style="color:var(--critica);">🚪 Sair</button>
+    </div>
+  </aside>
+
+  <main id="main">
+    <div id="topbar"></div>
+    <div id="tabs"></div>
+    <div id="view"></div>
+  </main>
+</div>
+
+<div id="login-screen">
+  <div class="login-box">
+    <div class="brand-mark">Método 3 camadas</div>
+    <h1>Fila</h1>
+    <div class="login-sub">Gestão de pendências entre projetos — moldura, fila e ritos.</div>
+    <form id="login-form" autocomplete="off">
+      <div class="field"><label class="field-label">Usuário</label><input type="text" id="login-user" autocomplete="username"></div>
+      <div class="field"><label class="field-label">Senha</label><input type="password" id="login-pass" autocomplete="current-password"></div>
+      <div class="login-error" id="login-error">Usuário ou senha inválidos.</div>
+      <button type="submit" class="btn primary" style="width:100%;margin-top:10px;">Entrar</button>
+    </form>
+  </div>
+</div>
+
+<div id="help-backdrop"></div>
+<aside id="help-drawer">
+  <div class="hd-head">
+    <div>
+      <h2>Central de Ajuda</h2>
+      <div class="sub">Como operar o sistema, explicado por tela.</div>
+    </div>
+    <button class="hd-close" id="help-close">✕</button>
+  </div>
+  <div class="hd-body" id="help-body"></div>
+</aside>
+
+<input type="file" id="file-import" accept="application/json" style="display:none;">
+
+<script>
+/* =========================================================================
+   FILA — Gestão de Pendências em Projetos de TI
+   App autocontido: sem dependências externas, dados em localStorage.
+   ========================================================================= */
+
+(function(){
+"use strict";
+
+/* ---------------------------------------------------------------------
+   CONSTANTES DO MÉTODO
+--------------------------------------------------------------------- */
+const CANAIS = ["Reunião","E-mail","Conversa informal","Resultado de teste/homologação","Fornecedor ou terceiro","Outra área"];
+
+const TIPOS = {
+  decisao:      {label:"Decisão",            rota:"Resolve-se com quem decide na sala — não com esforço.",        cor:"#2058A8"},
+  dependencia:  {label:"Dependência externa", rota:"Rota é cobrança e gestão de relacionamento, não técnica.",      cor:"#B4720A"},
+  tecnica:      {label:"Técnica",             rota:"Única categoria que se resolve com capacidade do time.",       cor:"#2E7D4F"},
+  informacao:   {label:"Informação",          rota:"Falta um dado ou confirmação — costuma ser a mais rápida.",    cor:"#7B4FA6"},
+  recurso:      {label:"Recurso",             rota:"Rota é negociação de capacidade — pessoa, ambiente, orçamento.",cor:"#C4292E"},
+};
+
+const SEVERIDADES = {
+  critica: {label:"Crítica", criterio:"Milestone perde a data se não resolver nesta semana", cadencia:"Diária"},
+  alta:    {label:"Alta",    criterio:"Consome folga; ainda há margem de manobra",            cadencia:"Semanal"},
+  media:   {label:"Média",   criterio:"Impacta esforço ou qualidade, não a data",              cadencia:"Quinzenal"},
+  baixa:   {label:"Baixa",   criterio:"Sem impacto em compromisso assumido",                    cadencia:"Backlog observado"},
+};
+
+const EVIDENCIAS = [
+  "Documento assinado ou aprovado",
+  "Ata com decisão registrada",
+  "E-mail de aceite do solicitante",
+  "Teste passando em ambiente controlado",
+];
+
+const ESTAGIOS = [
+  {k:"triagem",     lbl:"Triagem",     desc:"Decidir o destino"},
+  {k:"qualificando",lbl:"Classificar", desc:"Definir prioridade"},
+  {k:"atribuindo",  lbl:"Atribuir",    desc:"Dono e prazo"},
+  {k:"ativa",       lbl:"Em andamento",desc:"Acompanhar"},
+  {k:"fechada",     lbl:"Concluída",   desc:"Com evidência"},
+];
+
+const PROJECT_COLORS = ["#B5541B","#2058A8","#2E7D4F","#7B4FA6","#B4720A","#C4292E","#1A7A82","#6B5CA5"];
+
+const ESCALONAMENTO_REGRAS = [
+  {key:"ciclos",   nivel:"Coordenação", sla:"72h", rank:1, desc:"2 ciclos sem movimento"},
+  {key:"vencida",  nivel:"Gerência",    sla:"48h", rank:2, desc:"Data de virada estourada"},
+  {key:"critica5", nivel:"Patrocínio",  sla:"24h", rank:4, desc:"Crítica aberta há 5+ dias"},
+  {key:"decisor",  nivel:"Diretoria",   sla:"24h", rank:3, desc:"Tipo decisão sem decisor definido"},
+];
+
+/* ---------------------------------------------------------------------
+   ESTADO / PERSISTÊNCIA
+--------------------------------------------------------------------- */
+const STORAGE_KEY = "fila_gestao_pendencias_v1";
+
+function todayISO(){ return new Date().toISOString().slice(0,10); }
+function nowISO(){ return new Date().toISOString(); }
+function fmtDate(iso){
+  if(!iso) return "—";
+  const d = new Date(iso+"T00:00:00");
+  if(isNaN(d)) return iso;
+  return d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit",year:"numeric"});
+}
+function daysBetween(a,b){
+  const d1 = new Date(a+"T00:00:00"), d2 = new Date(b+"T00:00:00");
+  return Math.round((d2-d1)/86400000);
+}
+function uid(prefix){ return prefix+"_"+Math.random().toString(36).slice(2,9); }
+
+let state = loadState();
+
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw) return JSON.parse(raw);
+  }catch(e){ console.warn("Falha ao carregar dados salvos", e); }
+  return seedData();
+}
+function saveState(){
+  try{
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }catch(e){ console.warn("Falha ao salvar", e); showToast("Não foi possível salvar (armazenamento indisponível)"); }
+}
+function persist(){ saveState(); render(); }
+
+/* ---------------------------------------------------------------------
+   DADOS DE DEMONSTRAÇÃO
+--------------------------------------------------------------------- */
+function seedData(){
+  const hoje = todayISO();
+  const d = (n)=>{ const x=new Date(); x.setDate(x.getDate()+n); return x.toISOString().slice(0,10); };
+
+  const projA = {
+    id: uid("proj"), nome:"Migração ERP — Financeiro", sigla:"ERP", cor: PROJECT_COLORS[0],
+    dentro:"Migração dos módulos de contas a pagar, contas a receber e conciliação bancária para a nova plataforma.",
+    fora:"Módulo de ativo fixo e integrações com filiais internacionais ficam para a fase 2.",
+    premissas:"Ambiente de homologação disponível a partir da semana 2. Time do fornecedor dedicado em tempo integral.",
+    seq: 14, criadoEm: nowISO(), arquivado:false, escalonamentoConfig:{ciclos:2, criticaDias:5},
+    patrocinador:"Roberto Simões (Diretor Financeiro)",
+    molduraHistorico:[],
+    milestones:[
+      {id:uid("ms"), nome:"Homologação de contas a pagar", criterio:"3 transações de ponta a ponta aprovadas em homologação, com evidência assinada pelo financeiro.", responsavel:"Marina Alves", dataPrevista:d(9), dataOriginal:d(9), status:"ativo", decisoes:[]},
+      {id:uid("ms"), nome:"Go-live piloto (1 filial)", criterio:"Fechamento contábil do mês completo na filial piloto sem intervenção manual.", responsavel:"Carlos Nunes", dataPrevista:d(30), dataOriginal:d(30), status:"ativo", decisoes:[]},
+    ],
+  };
+  const projB = {
+    id: uid("proj"), nome:"Portal do Cliente — Releases", sigla:"PTC", cor: PROJECT_COLORS[1],
+    dentro:"Novo fluxo de autoatendimento, emissão de 2ª via e chat com atendente.",
+    fora:"Aplicativo mobile nativo — permanece com o app atual até nova decisão de escopo.",
+    premissas:"API de autenticação única (SSO) entregue pela squad de identidade até o milestone 1.",
+    seq: 7, criadoEm: nowISO(), arquivado:false, escalonamentoConfig:{ciclos:2, criticaDias:5},
+    patrocinador:"Juliana Prado (Diretora de Produto)",
+    molduraHistorico:[],
+    milestones:[
+      {id:uid("ms"), nome:"SSO integrado em produção", criterio:"Login single sign-on funcionando para 100% dos usuários internos, sem chamados de acesso em 5 dias corridos.", responsavel:"Fernanda Reis", dataPrevista:d(4), dataOriginal:d(4), status:"ativo", decisoes:[]},
+    ],
+  };
+
+  const msA1 = projA.milestones[0].id, msA2 = projA.milestones[1].id;
+  const msB1 = projB.milestones[0].id;
+
+  const pendencias = [
+    mkP(projA.id, "ERP-011", "Fornecedor não confirmou ambiente de homologação com dados mascarados", "Fornecedor ou terceiro", "Marina Alves", d(-9), "ativa", msA1, "critica", "dependencia", "Roberto Lima (fornecedor)", d(1), "Cobrar via e-mail formal com cópia ao gerente de contrato até amanhã", d(-4), 2),
+    mkP(projA.id, "ERP-012", "Regra de conciliação bancária não decidida para lançamentos em duplicidade", "Reunião", "Carlos Nunes", d(-6), "ativa", msA1, "critica", "decisao", "", d(2), "", d(-6), 3),
+    mkP(projA.id, "ERP-013", "Falta confirmação do plano de contas final da filial piloto", "E-mail", "Marina Alves", d(-3), "ativa", msA2, "alta", "informacao", "Juliana Prado", d(3), "Confirmar plano de contas por e-mail até quarta", d(-1), 0),
+    mkP(projA.id, "ERP-014", "Ambiente de testes instável após atualização do fornecedor", "Resultado de teste/homologação", "Diego Souza", d(-1), "atribuindo", msA1, "media", "tecnica", "", "", "", d(-1), 0),
+    mkP(projA.id, "ERP-009", "Cadastro de fornecedor duplicado identificado em teste", "Resultado de teste/homologação", "Diego Souza", d(-20), "fechada", msA1, "media", "tecnica", "Diego Souza", d(-15), "", d(-15), 0, {data:d(-14), evidenciaTipo:EVIDENCIAS[3], evidenciaDesc:"Teste de cadastro sem duplicidade passou em homologação em "+fmtDate(d(-14))+"."}),
+    mkP(projA.id, "ERP-010", "Dúvida sobre nomenclatura de centro de custo", "Conversa informal", "Marina Alves", d(-18), "fechada", null, "baixa", "informacao", "Marina Alves", d(-16), "", d(-16), 0, {data:d(-16), evidenciaTipo:EVIDENCIAS[2], evidenciaDesc:"Confirmado por e-mail com o solicitante."}),
+    mkP(projB.id, "PTC-005", "Squad de identidade sem decisor para escopo do SSO federado", "Outra área", "Fernanda Reis", d(-7), "ativa", msB1, "critica", "decisao", "", d(1), "Levar decisão ao comitê de arquitetura desta semana", d(-5), 2),
+    mkP(projB.id, "PTC-006", "Certificado digital do ambiente de produção vence antes do go-live", "Resultado de teste/homologação", "Fernanda Reis", d(-2), "ativa", msB1, "alta", "recurso", "Time de infraestrutura", d(2), "Abrir chamado de renovação com prioridade alta", d(-2), 0),
+    mkP(projB.id, "PTC-007", "Nova solicitação de campo extra no formulário de contato", "Reunião", "Ana Paula", d(-1), "triagem", null, null, null, "", "", "", d(-1), 0),
+  ];
+
+  return {activeProjectId: projA.id, activeView:"portfolio", activeTab:"painel", currentUser:null, alertsLastSeenAt:null, guiaVisto:false, projects:[projA, projB], pendencias, filaFilterPreset:null};
+
+  function mkP(projectId, displayId, descricao, canal, quemLevantou, dataAbertura, status, milestoneId, severidade, tipo, dono, dataVirada, proximaAcao, ultimoMovimento, ciclosSemMovimento, fechamento){
+    return {
+      id: uid("p"), displayId, projectId, descricao, canal, quemLevantou, dataAbertura,
+      status, milestoneId: milestoneId||null, severidade: severidade||null, tipo: tipo||null,
+      dono: dono||"", dataVirada: dataVirada||"", proximaAcao: proximaAcao||"",
+      ultimoMovimento: ultimoMovimento||dataAbertura, ciclosSemMovimento: ciclosSemMovimento||0,
+      decisorDefinido: tipo==="decisao" ? !!dono : true,
+      fechamento: fechamento||null, reaberturas:[], historico:[{data:dataAbertura, evento:"Capturada", nota:"Registrada via "+canal+"."}],
+    };
+  }
+}
+
+/* ---------------------------------------------------------------------
+   HELPERS DE DOMÍNIO
+--------------------------------------------------------------------- */
+function getProject(id){ return state.projects.find(p=>p.id===id); }
+function activeProject(){ return getProject(state.activeProjectId); }
+function pendenciasDoProjeto(pid){ return state.pendencias.filter(p=>p.projectId===pid); }
+function milestone(projectId, msId){ const p=getProject(projectId); return p ? p.milestones.find(m=>m.id===msId) : null; }
+
+function isAberta(p){ return p.status!=="fechada" && p.status!=="encaminhada"; }
+
+function folgaMilestone(m){
+  if(!m) return null;
+  return daysBetween(todayISO(), m.dataPrevista);
+}
+
+// E3 — sugestão de severidade a partir da folga que a pendência consome.
+// Espelha a tabela do método: severidade é distância até o compromisso, não tamanho do problema.
+function suggestSeveridade(m, diasConsumidos){
+  diasConsumidos = Number(diasConsumidos)||0;
+  if(!m) return "baixa"; // nenhum milestone ameaçado → prioridade cai automaticamente
+  const folgaAtual = folgaMilestone(m);
+  const folgaResultante = folgaAtual - diasConsumidos;
+  if(folgaResultante <= 0) return "critica";   // perde a data se não resolver nesta semana
+  if(folgaResultante <= 5) return "alta";      // consome folga, ainda há margem
+  if(diasConsumidos > 0) return "media";       // impacta esforço/qualidade, não a data
+  return "baixa";
+}
+
+function activeProjects(){ return state.projects.filter(p=>!p.arquivado); }
+
+// Duas armadilhas do método hoje não tinham vigilância nenhuma: a fila virando
+// depósito de lixo (acúmulo de baixa severidade sem tratamento) e a fila se
+// confundindo com backlog (itens sem milestone vinculado — sem ligação com um
+// compromisso real, e por isso caem em severidade baixa automaticamente).
+// Limiar: 6+ itens em volume absoluto, OU 50%+ da fila aberta quando a fila já
+// tem 6+ itens — evita alarme falso em filas pequenas.
+function armadilhaStatus(pid, matchFn){
+  const abertas = pendenciasDoProjeto(pid).filter(isAberta).filter(p=>p.status!=="triagem");
+  const total = abertas.length;
+  const marcados = abertas.filter(matchFn);
+  const count = marcados.length;
+  if(total===0) return {ativo:false, count, total, ratio:0};
+  const ratio = count/total;
+  const ativo = count>=6 || (total>=6 && ratio>=0.5);
+  return {ativo, count, total, ratio};
+}
+function armadilhaDepositoLixo(pid){
+  return armadilhaStatus(pid, p=>p.severidade==="baixa");
+}
+function armadilhaConfundeBacklog(pid){
+  return armadilhaStatus(pid, p=>!p.milestoneId);
+}
+
+// E0 recomenda de 5 a 9 milestones para enquadrar o projeto — poucos milestones deixam
+// a moldura vaga demais para orientar checkpoint; muitos viram microgerenciamento e a
+// moldura passa a se confundir com backlog. Isto não bloqueia nada, só avisa.
+const MOLDURA_MS_MIN = 5, MOLDURA_MS_MAX = 9;
+function milestoneCountStatus(proj){
+  const count = proj.milestones.length;
+  let status = "ok";
+  if(count < MOLDURA_MS_MIN) status = "baixo";
+  else if(count > MOLDURA_MS_MAX) status = "alto";
+  return {count, status};
+}
+
+function escalonamentoDe(p){
+  if(!isAberta(p) || p.status==="triagem") return [];
+  const proj = getProject(p.projectId);
+  const cfg = (proj && proj.escalonamentoConfig) || {ciclos:2, criticaDias:5};
+  const byKey = k => ESCALONAMENTO_REGRAS.find(r=>r.key===k);
+  const flags = [];
+  if((p.ciclosSemMovimento||0) >= cfg.ciclos){
+    flags.push(Object.assign({}, byKey("ciclos"), {desc: cfg.ciclos+(cfg.ciclos===1?" ciclo sem movimento":" ciclos sem movimento")}));
+  }
+  if(p.dataVirada && p.dataVirada < todayISO()){
+    flags.push(byKey("vencida"));
+  }
+  if(p.severidade==="critica" && daysBetween(p.dataAbertura, todayISO()) >= cfg.criticaDias){
+    flags.push(Object.assign({}, byKey("critica5"), {desc:"Crítica aberta há "+cfg.criticaDias+"+ dias"}));
+  }
+  if(p.tipo==="decisao" && !p.decisorDefinido){
+    flags.push(byKey("decisor"));
+  }
+  return flags;
+}
+function nivelMaisAlto(flags){
+  if(!flags.length) return null;
+  return flags.reduce((a,b)=> b.rank>a.rank ? b : a);
+}
+// O gatilho de escalonamento aponta para um nível ("Patrocínio"), mas nível não é
+// gente — é o Patrocinador cadastrado no projeto quem responde por ele.
+function nivelLabel(proj, nivel){
+  if(nivel==="Patrocínio" && proj && proj.patrocinador) return "Patrocínio ("+proj.patrocinador+")";
+  return nivel;
+}
+
+// Versionamento da Moldura — trata dentro/fora/premissas como contrato: toda
+// alteração (direta ou via mudança de escopo aprovada) fica registrada, com
+// autor, origem e o antes/depois. Sem isso o "contrato do projeto" era só um
+// texto editável a qualquer momento, sem rastro.
+const MOLDURA_CAMPO_LABEL = {dentro:"Dentro do escopo", fora:"Fora do escopo", premissas:"Premissas do prazo"};
+function registrarVersaoMoldura(proj, campo, antes, depois, origem, justificativa, pendenciaId){
+  if(!proj.molduraHistorico) proj.molduraHistorico = [];
+  proj.molduraHistorico.push({
+    id: uid("mv"), data: todayISO(), autor: state.currentUser || "—",
+    campo, valorAnterior: antes, valorNovo: depois,
+    origem, justificativa: justificativa||"", pendenciaId: pendenciaId||null
+  });
+}
+
+// Carimba quando um item entrou/saiu de escalonamento ou um milestone ficou sem folga —
+// base para o indicador de "alertas novos" (últimas 24h).
+function reconcileEscalations(){
+  const now = nowISO();
+  state.pendencias.forEach(p=>{
+    const flags = escalonamentoDe(p);
+    if(flags.length>0){ if(!p.escaladoDesde) p.escaladoDesde = now; }
+    else if(p.escaladoDesde){ delete p.escaladoDesde; }
+  });
+  state.projects.forEach(proj=>{
+    proj.milestones.forEach(m=>{
+      if(m.status==="ativo"){
+        const folga = folgaMilestone(m);
+        if(folga<=0){ if(!m.semFolgaDesde) m.semFolgaDesde = now; }
+        else if(m.semFolgaDesde){ delete m.semFolgaDesde; }
+      }
+    });
+  });
+}
+function newAlertsCutoff(){ return new Date(Date.now() - 24*3600*1000).toISOString(); }
+function newAlertsCount(){
+  const cutoff = newAlertsCutoff();
+  let count=0;
+  state.pendencias.forEach(p=>{ if(p.escaladoDesde && p.escaladoDesde>=cutoff) count++; });
+  activeProjects().forEach(proj=>{ proj.milestones.forEach(m=>{ if(m.semFolgaDesde && m.semFolgaDesde>=cutoff) count++; }); });
+  return count;
+}
+
+function idadeMedia(pid){
+  const abertas = pendenciasDoProjeto(pid).filter(isAberta).filter(p=>p.status!=="triagem");
+  if(!abertas.length) return 0;
+  const total = abertas.reduce((s,p)=> s+daysBetween(p.dataAbertura, todayISO()), 0);
+  return Math.round(total/abertas.length);
+}
+function envelhecidas(pid){
+  return pendenciasDoProjeto(pid).filter(isAberta).filter(p=> (p.ciclosSemMovimento||0)>=2).length;
+}
+function criticasAbertas(pid){
+  return pendenciasDoProjeto(pid).filter(isAberta).filter(p=>p.severidade==="critica").length;
+}
+function escalonamentosAtivos(pid){
+  return pendenciasDoProjeto(pid).filter(isAberta).filter(p=>escalonamentoDe(p).length>0).length;
+}
+
+function vazaoSemanal(pid, semanas){
+  semanas = semanas||6;
+  const buckets = [];
+  const hoje = new Date();
+  for(let i=semanas-1;i>=0;i--){
+    const start = new Date(hoje); start.setDate(start.getDate()-7*i-6);
+    const end = new Date(hoje); end.setDate(end.getDate()-7*i);
+    buckets.push({start, end, abertas:0, resolvidas:0});
+  }
+  const list = pendenciasDoProjeto(pid);
+  list.forEach(p=>{
+    const da = new Date(p.dataAbertura+"T00:00:00");
+    buckets.forEach(b=>{ if(da>=b.start && da<=b.end) b.abertas++; });
+    if(p.fechamento){
+      const df = new Date(p.fechamento.data+"T00:00:00");
+      buckets.forEach(b=>{ if(df>=b.start && df<=b.end) b.resolvidas++; });
+    }
+  });
+  return buckets;
+}
+
+function nextDisplayId(project){
+  project.seq = (project.seq||0)+1;
+  return project.sigla+"-"+String(project.seq).padStart(3,"0");
+}
+
+function addHist(p, evento, nota){
+  p.historico.push({data: todayISO(), evento, nota: nota||"", autor: state.currentUser||"Gestor"});
+}
+
+/* ---------------------------------------------------------------------
+   UI: TOAST
+--------------------------------------------------------------------- */
+let toastTimer=null;
+function showToast(msg){
+  let el = document.getElementById("toast");
+  if(el) el.remove();
+  el = document.createElement("div");
+  el.id="toast"; el.className="toast";
+  el.innerHTML = '<span class="dot"></span>'+escapeHtml(msg);
+  document.body.appendChild(el);
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>{ el.remove(); }, 2600);
+}
+
+function escapeHtml(s){
+  return String(s==null?"":s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+/* =========================================================================
+   RENDER — SIDEBAR
+   ========================================================================= */
+function renderSidebar(){
+  const nav = document.getElementById("nav-portfolio");
+  nav.classList.toggle("active", state.activeView==="portfolio");
+  const novos = newAlertsCount();
+  nav.innerHTML = `<span class="dot" style="background:var(--accent)"></span>Painel executivo`
+    + (novos>0 ? `<span class="n-badge hot">${novos} novo${novos>1?"s":""}</span>` : "");
+  const navW = document.getElementById("nav-workload");
+  navW.classList.toggle("active", state.activeView==="workload");
+
+  const list = document.getElementById("project-list");
+  list.innerHTML = "";
+  activeProjects().forEach(proj=>{
+    const crit = criticasAbertas(proj.id);
+    const esc = escalonamentosAtivos(proj.id);
+    const btn = document.createElement("button");
+    btn.className = "nav-item" + (state.activeView==="project" && state.activeProjectId===proj.id ? " active" : "");
+    btn.innerHTML = `<span class="dot" style="background:${proj.cor}"></span>
+      <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(proj.nome)}</span>
+      ${esc>0 ? `<span class="n-badge hot">${esc}</span>` : (crit>0 ? `<span class="n-badge">${crit}</span>` : "")}`;
+    btn.onclick = ()=>{ state.activeView="project"; state.activeProjectId=proj.id; state.activeTab="painel"; persist(); };
+    list.appendChild(btn);
+  });
+
+  const archived = state.projects.filter(p=>p.arquivado);
+  if(archived.length){
+    const toggle = document.createElement("button");
+    toggle.className="nav-item";
+    toggle.style.cssText = "color:#8A90A0; font-size:12px; margin-top:4px;";
+    toggle.textContent = "▸ Arquivados ("+archived.length+")";
+    const archHolder = document.createElement("div");
+    archHolder.style.display = "none";
+    toggle.onclick = ()=>{
+      const open = archHolder.style.display!=="none";
+      archHolder.style.display = open ? "none" : "block";
+      toggle.textContent = (open?"▸":"▾")+" Arquivados ("+archived.length+")";
+    };
+    list.appendChild(toggle);
+    archived.forEach(proj=>{
+      const btn = document.createElement("button");
+      btn.className = "nav-item" + (state.activeView==="project" && state.activeProjectId===proj.id ? " active" : "");
+      btn.style.opacity = "0.6";
+      btn.innerHTML = `<span class="dot" style="background:${proj.cor}"></span>
+        <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(proj.nome)}</span>`;
+      btn.onclick = ()=>{ state.activeView="project"; state.activeProjectId=proj.id; state.activeTab="milestones"; persist(); };
+      archHolder.appendChild(btn);
+    });
+    list.appendChild(archHolder);
+  }
+}
+
+function renderSidebarUser(){
+  const el = document.getElementById("sidebar-user");
+  el.innerHTML = `<div class="lbl">Atuando como</div>
+    <button id="btn-set-user">${escapeHtml(state.currentUser||"Definir seu nome")}</button>`;
+  el.querySelector("#btn-set-user").onclick = openSetUserModal;
+}
+function openSetUserModal(){
+  const modal = document.createElement("div");
+  modal.className="modal-center";
+  modal.innerHTML = `<div class="modal-box">
+    <div class="mb-head">Quem está usando o sistema agora?</div>
+    <div class="mb-body">
+      <div class="field"><label class="field-label">Seu nome</label><input type="text" id="su-nome" value="${escapeHtml(state.currentUser||"")}" placeholder="Ex: Marina Alves"></div>
+      <div class="help">Usado para registrar quem tomou cada decisão no histórico das pendências e nos checkpoints de milestone.</div>
+    </div>
+    <div class="mb-foot"><button class="btn ghost" id="su-cancel">Cancelar</button><button class="btn primary" id="su-save">Salvar</button></div>
+  </div>`;
+  document.body.appendChild(modal);
+  modal.onclick=(e)=>{ if(e.target===modal) modal.remove(); };
+  modal.querySelector("#su-cancel").onclick=()=>modal.remove();
+  modal.querySelector("#su-save").onclick=()=>{
+    const nome = modal.querySelector("#su-nome").value.trim();
+    if(!nome){ showToast("Informe um nome"); return; }
+    state.currentUser = nome;
+    modal.remove();
+    persist();
+    showToast("Atuando como "+nome);
+    if(!state.guiaVisto){ setTimeout(openHelpDrawer, 250); }
+  };
+  setTimeout(()=>{ const inp=modal.querySelector("#su-nome"); inp.focus(); inp.select(); }, 30);
+}
+
+// =========================================================================
+// CENTRAL DE AJUDA — painel lateral persistente, um tópico por tela do
+// sistema. Substitui o antigo guia em modal único: fica disponível o tempo
+// todo (botão na barra lateral) e destaca automaticamente o tópico da tela
+// em que o gestor está, sem esconder os demais.
+// =========================================================================
+const HELP_TOPICS = [
+  {key:"metodo", title:"Como o método funciona (visão geral)", match:()=>false, body:`
+    <p>O sistema segue <strong>3 camadas</strong>. Cada aba do projeto cuida de uma delas:</p>
+    <ul>
+      <li><strong>Moldura</strong> (estática) — o que foi prometido. Só muda por decisão formal.</li>
+      <li><strong>Fila</strong> (dinâmica) — o que atrapalha. Entrada livre, saída controlada.</li>
+      <li><strong>Ritos</strong> (calendário fixo) — o que mantém as duas primeiras vivas: rito diário, semanal e checkpoint de milestone.</li>
+    </ul>
+    <p><strong>Papéis do método:</strong></p>
+    <ul>
+      <li><strong>Patrocinador</strong> — decide mudança de escopo e recebe o escalonamento de nível "Patrocínio". Cadastrado na Moldura.</li>
+      <li><strong>Gestor</strong> — conduz a triagem e os ritos. Também cadastrado na Moldura.</li>
+      <li><strong>Dono</strong> — responde por uma pendência específica, definido na atribuição (E4).</li>
+      <li><strong>Responsável do milestone</strong> — quem aceita a entrega quando o critério é atingido.</li>
+    </ul>
+  `},
+  {key:"portfolio", title:"Painel executivo", match:()=>state.activeView==="portfolio", body:`
+    <p>Visão consolidada de <strong>todos os projetos</strong>, para saber o que precisa de você sem abrir cada um:</p>
+    <ul>
+      <li><strong>Alertas de escalonamento</strong> — pendências que a régua automática já decidiu subir de nível (crítica há muitos dias, ou parada há vários ciclos sem movimento). Ninguém decide subir — a regra sobe sozinha.</li>
+      <li><strong>Moldura fora da faixa recomendada</strong> — projetos com menos de 5 ou mais de 9 milestones cadastrados. Poucos milestones deixam a moldura vaga; muitos viram microgerenciamento.</li>
+      <li><strong>Armadilhas de fila ativas</strong> — projetos onde a fila está virando <strong>depósito de lixo</strong> (muita pendência de baixa severidade acumulada sem tratamento) ou se confundindo com <strong>backlog</strong> (muitos itens sem milestone vinculado — sem compromisso real por trás).</li>
+    </ul>
+    <p>Clique em qualquer card para ir direto ao projeto e à aba certa.</p>
+  `},
+  {key:"workload", title:"Carga de trabalho", match:()=>state.activeView==="workload", body:`
+    <p>Mostra <strong>quem está segurando o quê</strong>, em todos os projetos ao mesmo tempo — agrupado por dono, não por projeto.</p>
+    <ul>
+      <li>Pessoas com 3+ pendências críticas ou 2+ atrasadas aparecem marcadas como "sobrecarregado".</li>
+      <li>Pendências já qualificadas mas ainda sem dono nominal aparecem à parte no topo — elas não contam pra ninguém até serem atribuídas, e isso é o próprio problema: sem dono, o item volta em toda reunião sem sair do lugar.</li>
+    </ul>
+    <p>Use esta tela antes de atribuir uma nova pendência a alguém, pra não empilhar em quem já está no limite.</p>
+  `},
+  {key:"painel", title:"Visão Geral do projeto", match:()=>state.activeView==="project"&&state.activeTab==="painel", body:`
+    <p>O retrato de agora de um único projeto: milestones em risco, pendências críticas, e tudo que precisa da sua decisão nesta aba, sem precisar abrir pendência por pendência.</p>
+    <p>É o ponto de partida ao entrar em qualquer projeto — de lá você navega para a Moldura, a Fila ou a Rotina conforme o que aparecer.</p>
+  `},
+  {key:"moldura", title:"Moldura — o contrato do projeto", match:()=>state.activeView==="project"&&state.activeTab==="milestones", body:`
+    <p>Esta aba é o <strong>contrato do projeto</strong>: o que foi prometido, pra quem, e até quando. Tem 4 partes:</p>
+    <ul>
+      <li><strong>Abrangência escrita</strong> — o que está dentro do escopo, o que está fora, e as premissas do prazo. Editar aqui pede um motivo, e cada mudança vira uma versão no histórico logo abaixo — nada muda no contrato sem deixar rastro.</li>
+      <li><strong>Papéis do projeto</strong> — Patrocinador e Gestor. O Patrocinador é quem decide mudança de escopo e recebe o escalonamento quando algo chega ao nível mais alto.</li>
+      <li><strong>Histórico de versões da Moldura</strong> — todo registro de alteração: quando, quem, por quê, e — quando a mudança veio de uma pendência de mudança de escopo aprovada ou rejeitada — um link de volta pra ela.</li>
+      <li><strong>Milestones</strong> — recomendado entre 5 e 9 (um badge avisa se o projeto está fora dessa faixa). Cada um tem responsável, data prevista e critério de aceite verificável. Ao atingir o critério, clique em <strong>✓ Aceitar</strong>: isso exige uma evidência, marca o milestone como concluído e ele para de contar folga e de aparecer no checkpoint. Se for engano, dá pra <strong>↺ Reabrir</strong>.</li>
+    </ul>
+    <p><strong>Mudança de escopo</strong> não acontece editando o texto direto — ela nasce como uma pendência (triada na aba Fila como "mudança de escopo"), passa por uma decisão formal do Patrocinador (aprovada ou rejeitada, com justificativa) e só então, se aprovada, o texto da Moldura muda de verdade — já versionado.</p>
+  `},
+  {key:"fila", title:"Pendências — a fila de trabalho", match:()=>state.activeView==="project"&&state.activeTab==="fila", body:`
+    <p>A porta de entrada de tudo que atrapalha. <strong>Entrada livre</strong> — não se filtra ao registrar — e <strong>saída controlada</strong> — a filtragem acontece na triagem, dentro da própria pendência.</p>
+    <p>Toda pendência percorre etapas ao ser aberta (clique nela para avançar):</p>
+    <ul>
+      <li><strong>Triagem</strong> — é real, é rotina, é duplicada, ou é mudança de escopo? (mudança de escopo agora abre uma decisão formal — veja o tópico Moldura)</li>
+      <li><strong>Qualificação</strong> — severidade (crítica/alta/média/baixa) e tipo (decisão/dependência/técnica/informação/recurso).</li>
+      <li><strong>Atribuição</strong> — dono nominal, data de virada e próxima ação concreta.</li>
+      <li><strong>Em andamento (tração)</strong> — acompanhada nos ritos até resolver.</li>
+      <li><strong>Fechamento</strong> — exige evidência objetiva. Reabertura mantém o mesmo ID.</li>
+    </ul>
+    <p>Use os filtros no topo pra achar rápido — inclusive um filtro <strong>"Sem milestone"</strong>, útil pra revisar itens que podem ser backlog disfarçado de pendência.</p>
+  `},
+  {key:"rotina", title:"Rotina do Gestor", match:()=>state.activeView==="project"&&state.activeTab==="rotina", body:`
+    <p>Só mostra pendências já <strong>atribuídas</strong> (dono + data de virada) — o cadastro e o avanço de estágio continuam acontecendo na aba Pendências.</p>
+    <ul>
+      <li><strong>Rito diário</strong> — só severidade crítica. Uma pergunta por item: o que impede a virada hoje? 15 minutos.</li>
+      <li><strong>Rito semanal</strong> — a fila ativa inteira, pra reprioridar e limpar itens mortos. 45 minutos.</li>
+      <li><strong>Escalonamento automático</strong> — gatilhos que já dispararam sozinhos (crítica há muitos dias parada, ou data estourada). Ninguém decide subir de nível — a regra decide.</li>
+      <li><strong>Armadilhas comuns</strong> — aparece só quando a fila mostra sinais de <strong>virar depósito de lixo</strong> (muita baixa severidade acumulando) ou de <strong>se confundir com backlog</strong> (muitos itens sem milestone). Um botão leva direto pra fila, já filtrada.</li>
+    </ul>
+  `},
+];
+
+function currentHelpKey(){
+  const found = HELP_TOPICS.find(t=>t.match());
+  return found ? found.key : "metodo";
+}
+
+let lastHelpKey = null;
+function openHelpDrawer(){
+  const drawer = document.getElementById("help-drawer");
+  const backdrop = document.getElementById("help-backdrop");
+  const body = document.getElementById("help-body");
+  const current = currentHelpKey();
+  lastHelpKey = current;
+
+  body.innerHTML = HELP_TOPICS.map(t=>{
+    const isCurrent = t.key===current;
+    return `<details class="help-topic${isCurrent?" current":""}" id="help-topic-${t.key}" ${isCurrent?"open":""}>
+      <summary>${escapeHtml(t.title)}${isCurrent?'<span class="help-you-are-here">você está aqui</span>':""}</summary>
+      <div class="ht-body">${t.body}</div>
+    </details>`;
+  }).join("");
+
+  drawer.classList.add("open");
+  backdrop.classList.add("open");
+  state.guiaVisto = true;
+  saveState();
+
+  const currentEl = document.getElementById("help-topic-"+current);
+  if(currentEl && typeof currentEl.scrollIntoView==="function") setTimeout(()=>currentEl.scrollIntoView({block:"start"}), 50);
+}
+function closeHelpDrawer(){
+  document.getElementById("help-drawer").classList.remove("open");
+  document.getElementById("help-backdrop").classList.remove("open");
+}
+// Se o gestor navega para outra tela com o painel de ajuda aberto, o tópico em
+// destaque acompanha — mas só reconstrói quando a tela realmente muda, pra não
+// interromper quem está lendo um tópico diferente do atual.
+function refreshHelpDrawerIfOpen(){
+  const drawer = document.getElementById("help-drawer");
+  if(!drawer.classList.contains("open")) return;
+  if(currentHelpKey()===lastHelpKey) return;
+  openHelpDrawer();
+}
+
+/* =========================================================================
+   RENDER — TOPBAR + TABS
+   ========================================================================= */
+const PROJECT_TABS = [
+  {k:"painel", lbl:"Visão Geral", desc:"O retrato de agora — números, milestones em risco e o que precisa da sua ação."},
+  {k:"milestones", lbl:"Milestones & Prazos", desc:"O que foi prometido, se ainda cabe no prazo, e a decisão de manter, cortar ou renegociar."},
+  {k:"fila", lbl:"Pendências", desc:"A fila de trabalho — cada pendência, do registro à baixa, com busca e filtros."},
+  {k:"rotina", lbl:"Rotina do Gestor", desc:"Os ritos diário e semanal, e o que a régua de escalonamento já decidiu sozinha."},
+];
+
+function renderTopbarAndTabs(){
+  const top = document.getElementById("topbar");
+  const tabsEl = document.getElementById("tabs");
+
+  if(state.activeView==="portfolio"){
+    top.innerHTML = `<div class="title-block">
+        <h2>Painel executivo</h2>
+        <div class="sub">Visão consolidada de todos os projetos — o que precisa da sua atenção agora.</div>
+      </div>
+      <button class="btn sm" id="btn-report-all" style="margin-left:auto;">Exportar relatório consolidado</button>
+      <button class="btn sm ghost" id="btn-help-ctx">❓ Ajuda</button>`;
+    tabsEl.innerHTML = "";
+    tabsEl.style.display = "none";
+    const existingDesc = document.getElementById("tab-desc");
+    if(existingDesc) existingDesc.style.display = "none";
+    const rb = top.querySelector("#btn-report-all");
+    if(rb) rb.onclick = ()=>downloadTextFile("relatorio-consolidado-"+todayISO()+".md", reportAllProjects(), "text/markdown");
+    top.querySelector("#btn-help-ctx").onclick = openHelpDrawer;
+    return;
+  }
+
+  if(state.activeView==="workload"){
+    top.innerHTML = `<div class="title-block">
+        <h2>Carga de trabalho</h2>
+        <div class="sub">Quem está segurando o quê — em todos os projetos, ao mesmo tempo.</div>
+      </div>
+      <button class="btn sm ghost" id="btn-help-ctx" style="margin-left:auto;">❓ Ajuda</button>`;
+    tabsEl.innerHTML = "";
+    tabsEl.style.display = "none";
+    const existingDesc2 = document.getElementById("tab-desc");
+    if(existingDesc2) existingDesc2.style.display = "none";
+    top.querySelector("#btn-help-ctx").onclick = openHelpDrawer;
+    return;
+  }
+
+  tabsEl.style.display = "flex";
+  const existingDesc3 = document.getElementById("tab-desc");
+  if(existingDesc3) existingDesc3.style.display = "block";
+  const proj = activeProject();
+  if(!proj){ state.activeView="portfolio"; render(); return; }
+
+  const msAtivos = proj.milestones.filter(m=>m.status==="ativo").length;
+  const filaAtiva = pendenciasDoProjeto(proj.id).filter(isAberta).filter(p=>p.status!=="triagem").length;
+  const emTriagem = pendenciasDoProjeto(proj.id).filter(p=>p.status==="triagem").length;
+
+  top.innerHTML = `
+    <div class="title-block">
+      <h2 style="display:flex;align-items:center;gap:8px;">
+        <span style="width:10px;height:10px;border-radius:50%;background:${proj.cor};display:inline-block;"></span>
+        ${escapeHtml(proj.nome)}
+      </h2>
+      <div class="sub">${msAtivos} milestone(s) ativo(s) · ${filaAtiva} pendência(s) na fila</div>
+    </div>
+    <div class="ribbon">
+      <div class="seg layer-1"><span class="k">Milestones</span><span class="v">${msAtivos}</span></div>
+      <div class="seg layer-2"><span class="k">Pendências</span><span class="v">${filaAtiva}</span></div>
+      <div class="seg layer-3"><span class="k">Triagem hoje</span><span class="v">${emTriagem}</span></div>
+    </div>
+    <button class="btn sm" id="btn-report-project">Exportar relatório</button>
+    <button class="btn sm ghost" id="btn-edit-proj">✎ Editar projeto</button>
+    <button class="btn sm ghost" id="btn-help-ctx">❓ Ajuda</button>
+  `;
+  top.querySelector("#btn-report-project").onclick = ()=>downloadTextFile("relatorio-"+proj.sigla+"-"+todayISO()+".md", reportForProject(proj), "text/markdown");
+  top.querySelector("#btn-edit-proj").onclick = ()=>openEditarProjetoModal(proj);
+  top.querySelector("#btn-help-ctx").onclick = openHelpDrawer;
+
+  tabsEl.innerHTML = PROJECT_TABS.map(t=>
+    `<button class="tab-btn ${state.activeTab===t.k?"active":""}" data-tab="${t.k}">${t.lbl}</button>`
+  ).join("");
+  tabsEl.querySelectorAll(".tab-btn").forEach(b=>{
+    b.onclick = ()=>{ state.activeTab = b.dataset.tab; persist(); };
+  });
+
+  const currentTabDef = PROJECT_TABS.find(t=>t.k===state.activeTab) || PROJECT_TABS[0];
+  let descEl = document.getElementById("tab-desc");
+  if(!descEl){
+    descEl = document.createElement("div");
+    descEl.id = "tab-desc";
+    descEl.className = "tab-desc";
+    tabsEl.insertAdjacentElement("afterend", descEl);
+  }
+  descEl.textContent = currentTabDef.desc;
+}
+
+/* =========================================================================
+   RENDER — VIEW ROUTER
+   ========================================================================= */
+function render(){
+  reconcileEscalations();
+  renderSidebar();
+  renderSidebarUser();
+  renderTopbarAndTabs();
+  const view = document.getElementById("view");
+  view.innerHTML = "";
+  if(state.activeView==="portfolio"){
+    view.appendChild(renderPortfolio());
+  } else if(state.activeView==="workload"){
+    view.appendChild(renderWorkload());
+  } else {
+    const proj = activeProject();
+    if(!proj) return;
+    switch(state.activeTab){
+      case "painel": view.appendChild(renderPainelProjeto(proj)); break;
+      case "milestones": view.appendChild(renderMilestonesTab(proj)); break;
+      case "fila": view.appendChild(renderFila(proj)); break;
+      case "rotina": view.appendChild(renderRitos(proj)); break;
+      default: view.appendChild(renderPainelProjeto(proj));
+    }
+  }
+  refreshHelpDrawerIfOpen();
+}
+
+/* =========================================================================
+   PORTFÓLIO (visão executiva cross-projeto)
+   ========================================================================= */
+function renderPortfolio(){
+  const wrap = document.createElement("div");
+  const projs = activeProjects();
+
+  if(!state.projects.length){
+    wrap.innerHTML = `<div class="empty-state"><div class="big">Nenhum projeto ainda</div>
+      Crie o primeiro projeto para começar a registrar a moldura e abrir a fila de pendências.</div>`;
+    return wrap;
+  }
+  if(!projs.length){
+    wrap.innerHTML = `<div class="empty-state"><div class="big">Todos os projetos estão arquivados</div>
+      Reative um projeto na lista lateral (seção "Arquivados") ou crie um novo para ver o painel executivo.</div>`;
+    return wrap;
+  }
+
+  const cutoff = newAlertsCutoff();
+
+  // ---- alertas cross-projeto (o diferencial: prioriza atenção do gestor) ----
+  const alerts = [];
+  projs.forEach(proj=>{
+    pendenciasDoProjeto(proj.id).filter(isAberta).forEach(p=>{
+      const flags = escalonamentoDe(p);
+      if(flags.length){
+        const top = nivelMaisAlto(flags);
+        alerts.push({proj, p, top, flags, rank: top.rank, isNew: p.escaladoDesde && p.escaladoDesde>=cutoff});
+      }
+    });
+    proj.milestones.filter(m=>m.status==="ativo").forEach(m=>{
+      const folga = folgaMilestone(m);
+      if(folga<=0){
+        alerts.push({proj, milestoneAlert:m, folga, rank: 5, isNew: m.semFolgaDesde && m.semFolgaDesde>=cutoff});
+      }
+    });
+  });
+  alerts.sort((a,b)=>b.rank-a.rank);
+
+  const section = document.createElement("div");
+  section.className="card";
+  let alertsHtml = `<h3 class="section-title">Atenção necessária agora — todos os projetos</h3>`;
+  if(!alerts.length){
+    alertsHtml += `<div class="empty-state" style="padding:26px 10px;"><div class="big">Nada escalado no momento</div>Nenhuma pendência ultrapassou os gatilhos de escalonamento e nenhum milestone está sem folga.</div>`;
+  } else {
+    alerts.slice(0,12).forEach(a=>{
+      const novoTag = a.isNew ? `<span class="badge critica" style="margin-left:6px;">novo</span>` : "";
+      if(a.milestoneAlert){
+        alertsHtml += `<div class="alert-row crit">
+          <div class="ico">⏱</div>
+          <div class="txt">
+            <div class="t1">${escapeHtml(a.proj.nome)} — milestone "${escapeHtml(a.milestoneAlert.nome)}" sem folga (${a.folga}d)${novoTag}</div>
+            <div class="t2">Data prevista ${fmtDate(a.milestoneAlert.dataPrevista)}. Decisão de checkpoint pendente: manter data, reduzir escopo ou renegociar prazo.</div>
+          </div>
+          <button class="btn sm" data-goto-project="${a.proj.id}" data-goto-tab="milestones">Abrir checkpoint</button>
+        </div>`;
+      } else {
+        const p=a.p;
+        alertsHtml += `<div class="alert-row ${a.rank>=3?'crit':'warn'}">
+          <div class="ico">${a.top.sla}</div>
+          <div class="txt">
+            <div class="t1">${escapeHtml(a.proj.nome)} · ${p.displayId} — escalar para ${escapeHtml(nivelLabel(a.proj, a.top.nivel))}${novoTag}</div>
+            <div class="t2">${a.flags.map(f=>f.desc).join(" · ")} — "${escapeHtml(p.descricao.slice(0,80))}${p.descricao.length>80?"…":""}"</div>
+          </div>
+          <button class="btn sm" data-open-pendencia="${p.id}">Ver</button>
+        </div>`;
+      }
+    });
+  }
+  section.innerHTML = alertsHtml;
+  wrap.appendChild(section);
+
+  // ---- projetos fora da faixa recomendada de milestones (5 a 9) ----
+  const foraDaFaixa = projs.map(proj=>({proj, stat: milestoneCountStatus(proj)})).filter(x=>x.stat.status!=="ok");
+  if(foraDaFaixa.length){
+    const msSection2 = document.createElement("div");
+    msSection2.className="card";
+    msSection2.style.marginTop="14px";
+    let html2 = `<h3 class="section-title">Moldura fora da faixa recomendada (5 a 9 milestones)</h3>`;
+    foraDaFaixa.forEach(({proj, stat})=>{
+      const desc = stat.status==="baixo" ? "poucos milestones — moldura pode estar vaga demais" : "muitos milestones — risco de virar microgerenciamento/backlog";
+      html2 += `<div class="alert-row warn">
+        <div class="ico">!</div>
+        <div class="txt"><div class="t1">${escapeHtml(proj.nome)} — ${stat.count} milestone(s)</div><div class="t2">${desc}</div></div>
+        <button class="btn sm" data-goto-project="${proj.id}" data-goto-tab="milestones">Ver moldura</button>
+      </div>`;
+    });
+    msSection2.innerHTML = html2;
+    wrap.appendChild(msSection2);
+  }
+
+  // ---- projetos com armadilhas de fila ativas (depósito de lixo / confunde com backlog) ----
+  const comArmadilha = projs.map(proj=>({proj, dep: armadilhaDepositoLixo(proj.id), back: armadilhaConfundeBacklog(proj.id)})).filter(x=>x.dep.ativo || x.back.ativo);
+  if(comArmadilha.length){
+    const armSection = document.createElement("div");
+    armSection.className="card";
+    armSection.style.marginTop="14px";
+    let html3 = `<h3 class="section-title">Armadilhas de fila ativas</h3>`;
+    comArmadilha.forEach(({proj, dep, back})=>{
+      const descs = [];
+      if(dep.ativo) descs.push(dep.count+"/"+dep.total+" baixa severidade");
+      if(back.ativo) descs.push(back.count+"/"+back.total+" sem milestone");
+      html3 += `<div class="alert-row warn">
+        <div class="ico">🗑</div>
+        <div class="txt"><div class="t1">${escapeHtml(proj.nome)}</div><div class="t2">${descs.join(" · ")}</div></div>
+        <button class="btn sm" data-goto-project="${proj.id}" data-goto-tab="rotina">Ver detalhes</button>
+      </div>`;
+    });
+    armSection.innerHTML = html3;
+    wrap.appendChild(armSection);
+  }
+
+  // ---- grid de projetos ----
+  const grid = document.createElement("div");
+  grid.className="grid cols-3";
+  grid.style.marginTop="14px";
+  projs.forEach(proj=>{
+    const crit = criticasAbertas(proj.id);
+    const esc = escalonamentosAtivos(proj.id);
+    const idade = idadeMedia(proj.id);
+    const msRisco = proj.milestones.filter(m=>m.status==="ativo" && folgaMilestone(m)<=3).length;
+    const card = document.createElement("div");
+    card.className="card";
+    card.style.cursor="pointer";
+    card.innerHTML = `
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
+        <span style="width:10px;height:10px;border-radius:50%;background:${proj.cor};display:inline-block;"></span>
+        <strong style="font-size:14.5px;">${escapeHtml(proj.nome)}</strong>
+      </div>
+      <div class="grid cols-2" style="gap:8px;">
+        <div class="stat-card ${crit>0?'warn':''}" style="padding:10px 12px;"><div class="label">Críticas abertas</div><div class="value" style="font-size:20px;">${crit}</div></div>
+        <div class="stat-card ${esc>0?'warn':''}" style="padding:10px 12px;"><div class="label">Escalonamentos</div><div class="value" style="font-size:20px;">${esc}</div></div>
+        <div class="stat-card" style="padding:10px 12px;"><div class="label">Idade média</div><div class="value" style="font-size:20px;">${idade}d</div></div>
+        <div class="stat-card ${msRisco>0?'amber':''}" style="padding:10px 12px;"><div class="label">Milestones em risco</div><div class="value" style="font-size:20px;">${msRisco}</div></div>
+      </div>`;
+    card.onclick = ()=>{ state.activeView="project"; state.activeProjectId=proj.id; state.activeTab="painel"; persist(); };
+    grid.appendChild(card);
+  });
+  wrap.appendChild(grid);
+
+  wrap.querySelectorAll("[data-open-pendencia]").forEach(b=>{
+    b.onclick = (e)=>{ e.stopPropagation(); openPendenciaDrawer(b.dataset.openPendencia); };
+  });
+  wrap.querySelectorAll("[data-goto-project]").forEach(b=>{
+    b.onclick = (e)=>{ e.stopPropagation(); state.activeView="project"; state.activeProjectId=b.dataset.gotoProject; state.activeTab=b.dataset.gotoTab; persist(); };
+  });
+
+  return wrap;
+}
+
+/* =========================================================================
+   CARGA DE TRABALHO (cross-projeto, por dono)
+   ========================================================================= */
+function renderWorkload(){
+  const wrap = document.createElement("div");
+  const activeIds = new Set(activeProjects().map(p=>p.id));
+
+  const abertas = state.pendencias.filter(isAberta).filter(p=>p.status!=="triagem").filter(p=>activeIds.has(p.projectId));
+  const semDono = abertas.filter(p=>!p.dono || !p.dono.trim());
+
+  if(semDono.length){
+    const warnCard = document.createElement("div");
+    warnCard.className="card";
+    warnCard.innerHTML = `<div class="alert-row warn" style="margin:0;">
+      <div class="ico">${semDono.length}</div>
+      <div class="txt">
+        <div class="t1">Pendência(s) qualificada(s) sem dono nominal</div>
+        <div class="t2">Ficam fora da contagem por pessoa abaixo até serem atribuídas — sem dono, o item volta em toda reunião sem sair do lugar.</div>
+      </div>
+    </div>`;
+    wrap.appendChild(warnCard);
+  }
+
+  const porDono = {};
+  abertas.forEach(p=>{
+    const nome = (p.dono||"").trim();
+    if(!nome) return;
+    if(!porDono[nome]) porDono[nome] = {nome, total:0, criticas:0, atrasadas:0, projetos:new Set(), itens:[]};
+    const bucket = porDono[nome];
+    bucket.total++;
+    if(p.severidade==="critica") bucket.criticas++;
+    if(p.dataVirada && p.dataVirada < todayISO()) bucket.atrasadas++;
+    const proj = getProject(p.projectId);
+    if(proj) bucket.projetos.add(proj.nome);
+    bucket.itens.push(p);
+  });
+
+  const list = Object.values(porDono).sort((a,b)=> (b.criticas*10+b.atrasadas*5+b.total) - (a.criticas*10+a.atrasadas*5+a.total));
+
+  const card = document.createElement("div");
+  card.className="card";
+  card.innerHTML = `<h3 class="section-title">Pendências abertas por dono — todos os projetos</h3>`;
+  if(!list.length){
+    card.innerHTML += `<div class="empty-state" style="padding:24px 0;">Nenhuma pendência atribuída a uma pessoa ainda.</div>`;
+  } else {
+    const holder = document.createElement("div");
+    list.forEach(b=>{
+      const overloaded = b.criticas>=3 || b.atrasadas>=2;
+      const row = document.createElement("div");
+      row.className="milestone-card";
+      row.style.cursor="pointer";
+      row.innerHTML = `
+        <div class="mh">
+          <div>
+            <div class="nm">${escapeHtml(b.nome)} ${overloaded?'<span class="badge critica" style="margin-left:6px;">sobrecarregado</span>':""}</div>
+            <div class="small muted">${[...b.projetos].join(" · ")}</div>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <span class="badge neutral">${b.total} aberta(s)</span>
+            ${b.criticas>0?`<span class="badge critica">${b.criticas} crítica(s)</span>`:""}
+            ${b.atrasadas>0?`<span class="badge alta">${b.atrasadas} atrasada(s)</span>`:""}
+          </div>
+        </div>
+        <div class="wl-detail" style="display:none; margin-top:10px;"></div>
+      `;
+      const detail = row.querySelector(".wl-detail");
+      row.addEventListener("click", (e)=>{
+        if(e.target.closest("[data-open]")) return;
+        const open = detail.style.display!=="none";
+        detail.style.display = open ? "none" : "block";
+        if(!open && !detail.dataset.filled){
+          let rows = "";
+          b.itens.slice().sort((x,y)=>rankSev(y.severidade)-rankSev(x.severidade)).forEach(p=>{
+            const proj = getProject(p.projectId);
+            rows += `<tr class="row-click" data-open="${p.id}">
+              <td class="mono">${p.displayId}</td>
+              <td>${escapeHtml(proj?proj.nome:"")}</td>
+              <td style="max-width:220px;">${escapeHtml(p.descricao.slice(0,50))}${p.descricao.length>50?"…":""}</td>
+              <td><span class="badge ${p.severidade}">${SEVERIDADES[p.severidade].label}</span></td>
+              <td class="mono">${p.dataVirada?fmtDate(p.dataVirada):"—"}</td>
+            </tr>`;
+          });
+          detail.innerHTML = `<table class="data"><thead><tr><th>ID</th><th>Projeto</th><th>Descrição</th><th>Severidade</th><th>Virada</th></tr></thead><tbody>${rows}</tbody></table>`;
+          detail.dataset.filled = "1";
+          detail.querySelectorAll("[data-open]").forEach(el=>{ el.onclick=(ev)=>{ ev.stopPropagation(); openPendenciaDrawer(el.dataset.open); }; });
+        }
+      });
+      holder.appendChild(row);
+    });
+    card.appendChild(holder);
+  }
+  wrap.appendChild(card);
+  return wrap;
+}
+
+/* =========================================================================
+   PAINEL DO PROJETO
+   ========================================================================= */
+function renderPainelProjeto(proj){
+  const wrap = document.createElement("div");
+  const list = pendenciasDoProjeto(proj.id);
+  const abertas = list.filter(isAberta);
+  const crit = criticasAbertas(proj.id);
+  const esc = escalonamentosAtivos(proj.id);
+  const idade = idadeMedia(proj.id);
+  const env = envelhecidas(proj.id);
+
+  const stats = document.createElement("div");
+  stats.className="grid cols-4";
+  stats.innerHTML = `
+    <div class="stat-card ${crit>0?'warn':'ok'}"><div class="label">Críticas abertas</div><div class="value">${crit}</div><div class="hint">tratadas no rito diário</div></div>
+    <div class="stat-card ${esc>0?'warn':''}"><div class="label">Escalonamentos ativos</div><div class="value">${esc}</div><div class="hint">gatilho automático disparado</div></div>
+    <div class="stat-card ${idade>10?'amber':''}"><div class="label">Idade média</div><div class="value">${idade}d</div><div class="hint">dias em aberto por pendência viva</div></div>
+    <div class="stat-card ${env>0?'amber':''}"><div class="label">Envelhecidas</div><div class="value">${env}</div><div class="hint">2+ ciclos sem movimento</div></div>
+  `;
+  wrap.appendChild(stats);
+
+  const row = document.createElement("div");
+  row.className="grid cols-2";
+  row.style.marginTop="14px";
+
+  // milestones
+  const msCard = document.createElement("div");
+  msCard.className="card";
+  msCard.innerHTML = `<h3 class="section-title">Moldura — milestones</h3>`;
+  if(!proj.milestones.length){
+    msCard.innerHTML += `<div class="empty-state" style="padding:20px 0;">Nenhum milestone cadastrado ainda.</div>`;
+  } else {
+    proj.milestones.forEach(m=>{
+      const folga = folgaMilestone(m);
+      const risk = folga<=0 ? "critica" : (folga<=7 ? "alta" : "ok");
+      msCard.innerHTML += `<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--border);">
+        <div>
+          <div style="font-weight:600;font-size:13px;">${escapeHtml(m.nome)}</div>
+          <div class="small muted">Previsto ${fmtDate(m.dataPrevista)} · resp. ${escapeHtml(m.responsavel||"—")}</div>
+        </div>
+        <span class="badge ${risk==='ok'?'ok':(risk==='alta'?'alta':'critica')}">${folga}d folga</span>
+      </div>`;
+    });
+  }
+  row.appendChild(msCard);
+
+  // pendencias que precisam de acao
+  const actCard = document.createElement("div");
+  actCard.className="card";
+  actCard.innerHTML = `<h3 class="section-title">Precisa da sua ação</h3>`;
+  const precisamAcao = list.filter(p=>p.status==="triagem" || escalonamentoDe(p).length>0);
+  if(!precisamAcao.length){
+    actCard.innerHTML += `<div class="empty-state" style="padding:20px 0;">Tudo tratado por aqui.</div>`;
+  } else {
+    precisamAcao.slice(0,8).forEach(p=>{
+      const label = p.status==="triagem" ? "Aguardando triagem" : "Escalonamento: "+escapeHtml(nivelLabel(proj, nivelMaisAlto(escalonamentoDe(p)).nivel));
+      actCard.innerHTML += `<div class="alert-row ${p.status==='triagem'?'warn':'crit'}" style="cursor:pointer;" data-open="${p.id}">
+        <div class="ico">${p.status==="triagem"?"!":"↑"}</div>
+        <div class="txt"><div class="t1">${p.displayId} — ${label}</div><div class="t2">${escapeHtml(p.descricao.slice(0,70))}${p.descricao.length>70?"…":""}</div></div>
+      </div>`;
+    });
+  }
+  row.appendChild(actCard);
+  wrap.appendChild(row);
+
+  wrap.querySelectorAll("[data-open]").forEach(el=>{ el.onclick=()=>openPendenciaDrawer(el.dataset.open); });
+  return wrap;
+}
+
+/* =========================================================================
+   MOLDURA (E0 — abrangência + milestones)
+   ========================================================================= */
+function renderMoldura(proj){
+  const wrap = document.createElement("div");
+
+  const abrCard = document.createElement("div");
+  abrCard.className="card";
+  abrCard.innerHTML = `
+    <h3 class="section-title">Abrangência escrita</h3>
+    <div class="grid cols-3">
+      <div><label class="field-label">Dentro do escopo</label><textarea data-field="dentro" rows="4">${escapeHtml(proj.dentro)}</textarea></div>
+      <div><label class="field-label">Fora do escopo</label><textarea data-field="fora" rows="4">${escapeHtml(proj.fora)}</textarea></div>
+      <div><label class="field-label">Premissas do prazo</label><textarea data-field="premissas" rows="4">${escapeHtml(proj.premissas)}</textarea></div>
+    </div>
+    <div class="kbd-hint">O bloco "fora" é o que mais evita pendência futura — revisto apenas por decisão formal de mudança. Toda edição aqui vira uma versão no histórico abaixo.</div>
+  `;
+  abrCard.querySelectorAll("textarea").forEach(t=>{
+    t.addEventListener("focus", ()=>{ t.dataset.before = t.value; });
+    t.onblur = ()=>{
+      const antes = t.dataset.before!==undefined ? t.dataset.before : (proj[t.dataset.field]||"");
+      const depois = t.value;
+      if(antes === depois) return; // nada mudou — não gera versão nem interrompe o usuário
+      const motivo = prompt("Isto altera o contrato do projeto ("+MOLDURA_CAMPO_LABEL[t.dataset.field]+"). Motivo da alteração:");
+      if(motivo===null || !motivo.trim()){ t.value = antes; showToast("Alteração cancelada — moldura não mudou"); return; }
+      proj[t.dataset.field] = depois;
+      registrarVersaoMoldura(proj, t.dataset.field, antes, depois, "Edição direta", motivo.trim(), null);
+      persist();
+      showToast("Moldura atualizada — versão registrada no histórico");
+    };
+  });
+  wrap.appendChild(abrCard);
+
+  // Papéis do projeto — hoje só "Dono" (por pendência) e "Responsável" (por milestone)
+  // existiam como texto livre. O Patrocinador é o papel do projeto como um todo: quem
+  // decide mudança de escopo e para quem o escalonamento de "Patrocínio" aponta.
+  const rolesCard = document.createElement("div");
+  rolesCard.className="card";
+  rolesCard.style.marginTop="14px";
+  rolesCard.innerHTML = `
+    <h3 class="section-title">Papéis do projeto</h3>
+    <div class="grid cols-2">
+      <div><label class="field-label">Patrocinador (Decisão e Escopo)</label>
+        <input type="text" data-role-field="patrocinador" value="${escapeHtml(proj.patrocinador||"")}" placeholder="Nome de quem decide mudança de escopo e recebe escalonamento de Patrocínio">
+      </div>
+      <div><label class="field-label">Gestor (Triagem e Ritos)</label>
+        <input type="text" data-role-field="gestor" value="${escapeHtml(proj.gestor||"")}" placeholder="Nome de quem conduz a triagem e os ritos deste projeto">
+      </div>
+    </div>
+    <div class="kbd-hint">Dono (por pendência) e Responsável (por milestone) já são cadastrados nos próprios itens. Estes dois são os papéis do projeto como um todo.</div>
+  `;
+  rolesCard.querySelectorAll("[data-role-field]").forEach(inp=>{
+    inp.onblur = ()=>{ proj[inp.dataset.roleField]=inp.value.trim(); saveState(); showToast("Papéis do projeto atualizados"); };
+  });
+  wrap.appendChild(rolesCard);
+
+  // Histórico de versões da Moldura — fecha o loop do "contrato do projeto":
+  // toda mudança (direta ou por mudança de escopo aprovada/rejeitada) fica
+  // registrada aqui, com autor, origem e a pendência que originou, quando houver.
+  const histDetails = document.createElement("details");
+  histDetails.className="card";
+  histDetails.style.marginTop="14px";
+  const historico = (proj.molduraHistorico||[]).slice().reverse();
+  const origemBadge = (o)=> o==="Mudança de escopo aprovada" ? "ok" : (o==="Mudança de escopo rejeitada" ? "critica" : "neutral");
+  histDetails.innerHTML = `<summary style="cursor:pointer;font-weight:650;font-size:13px;color:var(--muted);">📜 Histórico de versões da Moldura (${historico.length})</summary>`;
+  const histBody = document.createElement("div");
+  histBody.style.marginTop="12px";
+  if(!historico.length){
+    histBody.innerHTML = `<div class="empty-state" style="padding:14px 0;">Nenhuma alteração registrada ainda. A moldura está como foi criada.</div>`;
+  } else {
+    historico.forEach(v=>{
+      const row = document.createElement("div");
+      row.className="hist-item";
+      const trunc = (s)=> s && s.length>90 ? s.slice(0,90)+"…" : (s||"—");
+      row.innerHTML = `
+        <div><span class="d">${fmtDate(v.data)}</span> — <strong>${escapeHtml(MOLDURA_CAMPO_LABEL[v.campo]||v.campo)}</strong>
+          <span class="badge ${origemBadge(v.origem)}" style="margin-left:6px;">${escapeHtml(v.origem)}</span>
+          ${v.autor?` <span class="muted">· ${escapeHtml(v.autor)}</span>`:""}
+        </div>
+        ${v.justificativa ? `<div class="small muted" style="margin-top:2px;">${escapeHtml(v.justificativa)}</div>` : ""}
+        ${v.valorAnterior!==v.valorNovo ? `<div class="small" style="margin-top:4px;"><span class="muted">antes:</span> ${escapeHtml(trunc(v.valorAnterior))}<br><span class="muted">depois:</span> ${escapeHtml(trunc(v.valorNovo))}</div>` : ""}
+        ${v.pendenciaId ? `<button class="btn sm" style="margin-top:6px;" data-ver-pend="${v.pendenciaId}">Ver pendência de origem</button>` : ""}
+      `;
+      histBody.appendChild(row);
+    });
+  }
+  histDetails.appendChild(histBody);
+  wrap.appendChild(histDetails);
+  histDetails.querySelectorAll("[data-ver-pend]").forEach(b=>{
+    b.onclick = ()=> openPendenciaDrawer(b.dataset.verPend);
+  });
+
+  const msSection = document.createElement("div");
+  msSection.className="card";
+  msSection.style.marginTop="14px";
+  const msStat = milestoneCountStatus(proj);
+  const msBadgeCls = msStat.status==="ok" ? "ok" : (msStat.status==="baixo" ? "alta" : "alta");
+  const msBadgeTxt = msStat.status==="ok" ? msStat.count+" — dentro da faixa" : (msStat.status==="baixo" ? msStat.count+" — abaixo do recomendado" : msStat.count+" — acima do recomendado");
+  msSection.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <h3 class="section-title" style="margin:0;">Milestones (5 a 9 recomendado)</h3>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span class="badge ${msBadgeCls}">${msBadgeTxt}</span>
+        <button class="btn sm primary" id="btn-add-ms">+ Milestone</button>
+      </div>
+    </div>
+    ${msStat.status==="baixo" ? `<div class="alert-row warn" style="margin-bottom:10px;">
+        <div class="ico">!</div>
+        <div class="txt"><div class="t1">Poucos milestones (${msStat.count} de 5 a 9)</div>
+        <div class="t2">Com menos de 5, a moldura fica vaga demais para orientar checkpoint e severidade — considere quebrar o projeto em marcos intermediários.</div></div>
+      </div>` : ""}
+    ${msStat.status==="alto" ? `<div class="alert-row warn" style="margin-bottom:10px;">
+        <div class="ico">!</div>
+        <div class="txt"><div class="t1">Muitos milestones (${msStat.count} de 5 a 9)</div>
+        <div class="t2">Com mais de 9, a moldura tende a virar microgerenciamento e se confundir com backlog — considere agrupar marcos próximos ou mover parte para a fila de pendências.</div></div>
+      </div>` : ""}
+    `;
+  const holder = document.createElement("div");
+  if(!proj.milestones.length){
+    holder.innerHTML = `<div class="empty-state" style="padding:20px 0;">Nenhum milestone. Defina de 5 a 9, cada um com critério de aceite verificável e um responsável único.</div>`;
+  }
+  proj.milestones.forEach(m=>{
+    const concluido = m.status==="concluido";
+    const folga = folgaMilestone(m);
+    const risk = folga<=0 ? "critica" : (folga<=7 ? "alta" : "ok");
+    const card = document.createElement("div");
+    card.className="milestone-card"+(concluido?" is-done":"");
+    card.innerHTML = `
+      <div class="mh">
+        <div>
+          <div class="nm">${escapeHtml(m.nome)}</div>
+          <div class="small muted">Responsável: ${escapeHtml(m.responsavel||"—")} · Previsto ${fmtDate(m.dataPrevista)}${m.dataOriginal!==m.dataPrevista ? ` <span class="mono">(original ${fmtDate(m.dataOriginal)})</span>`:""}</div>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center;">
+          ${concluido
+            ? `<span class="badge ok">Concluído ✓</span>`
+            : `<span class="badge ${risk==='ok'?'ok':(risk==='alta'?'alta':'critica')}">${folga}d folga</span>
+               <button class="icon-btn" title="Aceitar / concluir" data-aceitar-ms="${m.id}">✓</button>`}
+          <button class="icon-btn" data-edit-ms="${m.id}">✎</button>
+          ${concluido ? `<button class="icon-btn" title="Reabrir" data-reabrir-ms="${m.id}">↺</button>` : ""}
+          <button class="icon-btn" data-del-ms="${m.id}">✕</button>
+        </div>
+      </div>
+      <div class="crit"><strong>Critério de aceite:</strong> ${escapeHtml(m.criterio)}</div>
+      ${concluido ? `<div class="crit" style="margin-top:4px;"><strong>Aceito em ${fmtDate(m.dataConclusao)}:</strong> ${escapeHtml((m.decisoes.slice().reverse().find(d=>d.tipo==="Aceite (concluído)")||{}).justificativa||"")}</div>` : ""}
+    `;
+    holder.appendChild(card);
+  });
+  msSection.appendChild(holder);
+  wrap.appendChild(msSection);
+
+  msSection.querySelector("#btn-add-ms").onclick = ()=>openMilestoneModal(proj, null);
+  wrap.querySelectorAll("[data-edit-ms]").forEach(b=>{ b.onclick=()=>openMilestoneModal(proj, milestone(proj.id,b.dataset.editMs)); });
+  wrap.querySelectorAll("[data-aceitar-ms]").forEach(b=>{ b.onclick=()=>openAceiteMilestoneModal(proj, milestone(proj.id,b.dataset.aceitarMs)); });
+  wrap.querySelectorAll("[data-reabrir-ms]").forEach(b=>{ b.onclick=()=>reabrirMilestone(proj, milestone(proj.id,b.dataset.reabrirMs)); });
+  wrap.querySelectorAll("[data-del-ms]").forEach(b=>{
+    b.onclick = ()=>{
+      if(pendenciasDoProjeto(proj.id).some(p=>p.milestoneId===b.dataset.delMs)){
+        if(!confirm("Existem pendências ligadas a este milestone. Remover mesmo assim? Elas ficarão sem milestone associado.")) return;
+      }
+      proj.milestones = proj.milestones.filter(m=>m.id!==b.dataset.delMs);
+      state.pendencias.forEach(p=>{ if(p.milestoneId===b.dataset.delMs) p.milestoneId=null; });
+      persist();
+    };
+  });
+
+  // ---- configurações avançadas (recolhível, para não poluir a tela principal) ----
+  const advDetails = document.createElement("details");
+  advDetails.className="card";
+  advDetails.style.marginTop="14px";
+  advDetails.innerHTML = `<summary style="cursor:pointer;font-weight:650;font-size:13px;color:var(--muted);">⚙ Configurações avançadas do projeto</summary>`;
+
+  // ---- configuração de escalonamento por projeto ----
+  const cfg = proj.escalonamentoConfig || {ciclos:2, criticaDias:5};
+  const escCfgCard = document.createElement("div");
+  escCfgCard.style.marginTop="14px";
+  escCfgCard.innerHTML = `<h3 class="section-title">Configuração de escalonamento</h3>
+    <div class="small muted" style="margin-bottom:10px;">Ajuste os gatilhos automáticos ao ritmo deste projeto — nem todo projeto tem o mesmo ciclo de rito.</div>
+    <div class="field-row">
+      <div class="field"><label class="field-label">Ciclos sem movimento até subir de nível</label><input type="number" min="1" id="cfg-ciclos" value="${cfg.ciclos}"></div>
+      <div class="field"><label class="field-label">Dias em crítica até acionar patrocínio</label><input type="number" min="1" id="cfg-critica" value="${cfg.criticaDias}"></div>
+    </div>`;
+  advDetails.appendChild(escCfgCard);
+  escCfgCard.querySelector("#cfg-ciclos").onchange = ()=>{
+    proj.escalonamentoConfig = proj.escalonamentoConfig || {ciclos:2, criticaDias:5};
+    proj.escalonamentoConfig.ciclos = Math.max(1, Number(escCfgCard.querySelector("#cfg-ciclos").value)||2);
+    saveState(); showToast("Configuração de escalonamento salva");
+  };
+  escCfgCard.querySelector("#cfg-critica").onchange = ()=>{
+    proj.escalonamentoConfig = proj.escalonamentoConfig || {ciclos:2, criticaDias:5};
+    proj.escalonamentoConfig.criticaDias = Math.max(1, Number(escCfgCard.querySelector("#cfg-critica").value)||5);
+    saveState(); showToast("Configuração de escalonamento salva");
+  };
+
+  // ---- arquivar / reativar projeto ----
+  const archiveCard = document.createElement("div");
+  archiveCard.style.cssText="margin-top:18px;padding-top:14px;border-top:1px solid var(--border);";
+  if(proj.arquivado){
+    archiveCard.innerHTML = `<h3 class="section-title">Projeto arquivado</h3>
+      <div class="small muted" style="margin-bottom:10px;">Este projeto não aparece no painel executivo nem na carga de trabalho. O histórico continua acessível aqui.</div>
+      <button class="btn sm" id="btn-reativar">Reativar projeto</button>`;
+  } else {
+    const abertasCount = pendenciasDoProjeto(proj.id).filter(isAberta).length;
+    archiveCard.innerHTML = `<h3 class="section-title">Encerrar projeto</h3>
+      <div class="small muted" style="margin-bottom:10px;">Arquivar tira o projeto do painel executivo e da carga de trabalho, mantendo o histórico consultável.${abertasCount?` Ainda há <strong>${abertasCount}</strong> pendência(s) aberta(s).`:""}</div>
+      <button class="btn sm danger" id="btn-arquivar">Arquivar projeto</button>`;
+  }
+  advDetails.appendChild(archiveCard);
+  wrap.appendChild(advDetails);
+  const btnArq = archiveCard.querySelector("#btn-arquivar");
+  if(btnArq) btnArq.onclick = ()=>{
+    const abertasCount = pendenciasDoProjeto(proj.id).filter(isAberta).length;
+    const msg = abertasCount ? `Ainda há ${abertasCount} pendência(s) aberta(s) neste projeto. Arquivar mesmo assim?` : "Arquivar este projeto?";
+    if(!confirm(msg)) return;
+    proj.arquivado = true;
+    state.activeView="portfolio";
+    persist();
+    showToast("Projeto arquivado");
+  };
+  const btnReat = archiveCard.querySelector("#btn-reativar");
+  if(btnReat) btnReat.onclick = ()=>{
+    proj.arquivado = false;
+    persist();
+    showToast("Projeto reativado");
+  };
+
+  return wrap;
+}
+
+function openMilestoneModal(proj, ms){
+  const editing = !!ms;
+  const modal = document.createElement("div");
+  modal.className="modal-center";
+  modal.innerHTML = `<div class="modal-box">
+    <div class="mb-head">${editing?"Editar milestone":"Novo milestone"}</div>
+    <div class="mb-body">
+      <div class="field"><label class="field-label">Nome do milestone</label><input type="text" id="m-nome" value="${editing?escapeHtml(ms.nome):""}" placeholder="Ex: Homologação de contas a pagar"></div>
+      <div class="field"><label class="field-label">Critério de aceite verificável</label><textarea id="m-criterio" placeholder='Ex: "3 transações de ponta a ponta em homologação"'>${editing?escapeHtml(ms.criterio):""}</textarea>
+        <div class="help">Precisa ser testável por um terceiro. "Integração pronta" não é critério.</div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label class="field-label">Responsável único</label><input type="text" id="m-resp" value="${editing?escapeHtml(ms.responsavel):""}" placeholder="Nome da pessoa"></div>
+        <div class="field"><label class="field-label">Data prevista</label><input type="date" id="m-data" value="${editing?ms.dataPrevista:todayISO()}"></div>
+      </div>
+    </div>
+    <div class="mb-foot">
+      <button class="btn ghost" id="m-cancel">Cancelar</button>
+      <button class="btn primary" id="m-save">Salvar</button>
+    </div>
+  </div>`;
+  document.body.appendChild(modal);
+  modal.querySelector("#m-cancel").onclick = ()=>modal.remove();
+  modal.onclick = (e)=>{ if(e.target===modal) modal.remove(); };
+  modal.querySelector("#m-save").onclick = ()=>{
+    const nome = modal.querySelector("#m-nome").value.trim();
+    const criterio = modal.querySelector("#m-criterio").value.trim();
+    const resp = modal.querySelector("#m-resp").value.trim();
+    const data = modal.querySelector("#m-data").value;
+    if(!nome || !criterio || !resp || !data){ showToast("Preencha todos os campos do milestone"); return; }
+    if(editing){
+      ms.nome=nome; ms.criterio=criterio; ms.responsavel=resp; ms.dataPrevista=data;
+    } else {
+      proj.milestones.push({id:uid("ms"), nome, criterio, responsavel:resp, dataPrevista:data, dataOriginal:data, status:"ativo", decisoes:[]});
+    }
+    modal.remove();
+    persist();
+    showToast("Milestone salvo");
+  };
+}
+
+/* =========================================================================
+   FILA (E1 captura + listagem geral)
+   ========================================================================= */
+function renderFila(proj){
+  const wrap = document.createElement("div");
+  const fullList = pendenciasDoProjeto(proj.id);
+
+  const header = document.createElement("div");
+  header.style.cssText="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;";
+  header.innerHTML = `<div class="small muted">Porta sempre aberta — não se filtra na entrada, filtra-se na triagem.</div>
+    <button class="btn primary" id="btn-nova-pendencia">+ Nova pendência</button>`;
+  wrap.appendChild(header);
+
+  // ---- barra de busca e filtros ----
+  const donos = [...new Set(fullList.map(p=>(p.dono||"").trim()).filter(Boolean))].sort();
+  const filterBar = document.createElement("div");
+  filterBar.className="card";
+  filterBar.style.marginBottom="14px";
+  filterBar.innerHTML = `
+    <div class="grid cols-4" style="gap:10px;">
+      <div class="field" style="margin:0;"><label class="field-label">Buscar</label><input type="text" id="ff-text" placeholder="ID ou descrição..."></div>
+      <div class="field" style="margin:0;"><label class="field-label">Dono</label>
+        <select id="ff-dono"><option value="">Todos</option>${donos.map(d=>`<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join("")}</select></div>
+      <div class="field" style="margin:0;"><label class="field-label">Severidade</label>
+        <select id="ff-sev"><option value="">Todas</option>${Object.entries(SEVERIDADES).map(([k,v])=>`<option value="${k}">${v.label}</option>`).join("")}</select></div>
+      <div class="field" style="margin:0;"><label class="field-label">Tipo</label>
+        <select id="ff-tipo"><option value="">Todos</option>${Object.entries(TIPOS).map(([k,v])=>`<option value="${k}">${v.label}</option>`).join("")}</select></div>
+    </div>
+    <div class="grid cols-4" style="gap:10px;margin-top:10px;">
+      <div class="field" style="margin:0;"><label class="field-label">Milestone</label>
+        <select id="ff-ms"><option value="">Todos</option><option value="none">— Sem milestone —</option>${proj.milestones.map(m=>`<option value="${m.id}">${escapeHtml(m.nome)}</option>`).join("")}</select></div>
+      <div style="display:flex;align-items:flex-end;"><button class="btn sm ghost" id="ff-clear">Limpar filtros</button></div>
+    </div>
+  `;
+  wrap.appendChild(filterBar);
+
+  const groupsHolder = document.createElement("div");
+  wrap.appendChild(groupsHolder);
+
+  function renderGroups(){
+    const text = filterBar.querySelector("#ff-text").value.trim().toLowerCase();
+    const fdono = filterBar.querySelector("#ff-dono").value;
+    const fsev = filterBar.querySelector("#ff-sev").value;
+    const ftipo = filterBar.querySelector("#ff-tipo").value;
+    const fms = filterBar.querySelector("#ff-ms").value;
+
+    const list = fullList.filter(p=>{
+      if(text && !(p.displayId.toLowerCase().includes(text) || p.descricao.toLowerCase().includes(text))) return false;
+      if(fdono && (p.dono||"").trim()!==fdono) return false;
+      if(fsev && p.severidade!==fsev) return false;
+      if(ftipo && p.tipo!==ftipo) return false;
+      if(fms==="none"){ if(p.milestoneId) return false; }
+      else if(fms && p.milestoneId!==fms) return false;
+      return true;
+    });
+
+    const groups = [
+      {k:"triagem", lbl:"Aguardando triagem", items:list.filter(p=>p.status==="triagem")},
+      {k:"qualificando", lbl:"Em qualificação", items:list.filter(p=>p.status==="qualificando")},
+      {k:"atribuindo", lbl:"Aguardando atribuição", items:list.filter(p=>p.status==="atribuindo")},
+      {k:"ativa", lbl:"Ativas (em tração)", items:list.filter(p=>p.status==="ativa")},
+      {k:"encaminhada", lbl:"Encaminhadas", items:list.filter(p=>p.status==="encaminhada")},
+      {k:"fechada", lbl:"Fechadas", items:list.filter(p=>p.status==="fechada")},
+    ];
+
+    let html = "";
+    const anyFilterActive = text||fdono||fsev||ftipo||fms;
+    if(!list.length){
+      html = `<div class="card"><div class="empty-state" style="padding:24px 0;">Nenhuma pendência encontrada com esses filtros.</div></div>`;
+    }
+    groups.forEach(g=>{
+      if(!g.items.length && (g.k==="encaminhada"||g.k==="fechada"||anyFilterActive)) return;
+      let rows = "";
+      if(!g.items.length){
+        rows = `<tr><td colspan="7" class="muted small" style="padding:14px 10px;">Nenhum item nesta etapa.</td></tr>`;
+      } else {
+        g.items.sort((a,b)=> rankSev(b.severidade)-rankSev(a.severidade) || a.dataAbertura.localeCompare(b.dataAbertura));
+        g.items.forEach(p=>{
+          const esc = escalonamentoDe(p);
+          rows += `<tr class="row-click" data-open="${p.id}">
+            <td class="mono">${p.displayId}</td>
+            <td style="max-width:280px;">${escapeHtml(p.descricao.slice(0,60))}${p.descricao.length>60?"…":""}</td>
+            <td>${p.severidade ? `<span class="badge ${p.severidade}">${SEVERIDADES[p.severidade].label}</span>` : `<span class="badge neutral">—</span>`}</td>
+            <td>${p.tipo ? TIPOS[p.tipo].label : "—"}</td>
+            <td>${escapeHtml(p.dono)||'<span class="muted">sem dono</span>'}</td>
+            <td class="mono">${p.dataVirada?fmtDate(p.dataVirada):"—"}</td>
+            <td>${esc.length ? `<span class="badge critica">↑ ${escapeHtml(nivelLabel(proj, nivelMaisAlto(esc).nivel))}</span>` : ""}</td>
+          </tr>`;
+        });
+      }
+      html += `<div class="card" style="margin-bottom:14px;">
+        <h3 class="section-title">${g.lbl} <span class="mono muted">(${g.items.length})</span></h3>
+        <table class="data"><thead><tr><th>ID</th><th>Descrição</th><th>Severidade</th><th>Tipo</th><th>Dono</th><th>Virada</th><th></th></tr></thead>
+        <tbody>${rows}</tbody></table>
+      </div>`;
+    });
+    groupsHolder.innerHTML = html;
+    groupsHolder.querySelectorAll("[data-open]").forEach(el=>{ el.onclick=()=>openPendenciaDrawer(el.dataset.open); });
+  }
+
+  filterBar.querySelectorAll("select").forEach(s=>{ s.onchange = renderGroups; });
+  filterBar.querySelector("#ff-text").oninput = renderGroups;
+  filterBar.querySelector("#ff-clear").onclick = ()=>{
+    filterBar.querySelector("#ff-text").value="";
+    filterBar.querySelectorAll("select").forEach(s=>s.value="");
+    renderGroups();
+  };
+
+  if(state.filaFilterPreset && state.filaFilterPreset.projectId===proj.id){
+    const preset = state.filaFilterPreset;
+    if(preset.sev) filterBar.querySelector("#ff-sev").value = preset.sev;
+    if(preset.ms) filterBar.querySelector("#ff-ms").value = preset.ms;
+    state.filaFilterPreset = null;
+    saveState();
+  }
+  renderGroups();
+  wrap.querySelector("#btn-nova-pendencia").onclick = ()=>openNovaPendenciaModal(proj);
+  return wrap;
+}
+function rankSev(s){ return {critica:4,alta:3,media:2,baixa:1}[s]||0; }
+
+function openNovaPendenciaModal(proj){
+  const modal = document.createElement("div");
+  modal.className="modal-center";
+  modal.innerHTML = `<div class="modal-box">
+    <div class="mb-head">Nova pendência — E1 Captura</div>
+    <div class="mb-body">
+      <div class="field"><label class="field-label">Descrição do obstáculo (uma frase)</label>
+        <textarea id="np-desc" placeholder='Ex: "Fornecedor não confirmou ambiente de homologação"'></textarea></div>
+      <div class="field-row">
+        <div class="field"><label class="field-label">Canal de entrada</label>
+          <select id="np-canal">${CANAIS.map(c=>`<option>${c}</option>`).join("")}</select></div>
+        <div class="field"><label class="field-label">Quem levantou</label><input type="text" id="np-quem" placeholder="Nome"></div>
+      </div>
+      <div class="field"><label class="field-label">Data de abertura</label><input type="date" id="np-data" value="${todayISO()}"></div>
+      <div class="help">Gatilhos de captura: "isso ainda não está resolvido", "estou esperando o fulano", "não sei quem decide", "falta a informação X", "o ambiente não está pronto", "depende do fornecedor".</div>
+    </div>
+    <div class="mb-foot"><button class="btn ghost" id="np-cancel">Cancelar</button><button class="btn primary" id="np-save">Registrar</button></div>
+  </div>`;
+  document.body.appendChild(modal);
+  modal.onclick=(e)=>{ if(e.target===modal) modal.remove(); };
+  modal.querySelector("#np-cancel").onclick=()=>modal.remove();
+  modal.querySelector("#np-save").onclick=()=>{
+    const descricao = modal.querySelector("#np-desc").value.trim();
+    const canal = modal.querySelector("#np-canal").value;
+    const quem = modal.querySelector("#np-quem").value.trim();
+    const data = modal.querySelector("#np-data").value;
+    if(!descricao || !quem || !data){ showToast("Preencha descrição, quem levantou e data"); return; }
+    const displayId = nextDisplayId(proj);
+    const p = {
+      id:uid("p"), displayId, projectId:proj.id, descricao, canal, quemLevantou:quem, dataAbertura:data,
+      status:"triagem", milestoneId:null, severidade:null, tipo:null, dono:"", dataVirada:"", proximaAcao:"",
+      ultimoMovimento:data, ciclosSemMovimento:0, decisorDefinido:true, fechamento:null, reaberturas:[],
+      historico:[{data, evento:"Capturada", nota:"Registrada via "+canal+"."}],
+    };
+    state.pendencias.push(p);
+    modal.remove();
+    persist();
+    showToast("Pendência "+displayId+" registrada — aguardando triagem");
+  };
+}
+
+// Corrige dados de abertura já registrados (descrição, canal, quem levantou, data) —
+// antes disso não havia como corrigir um erro de digitação sem fechar e recriar a
+// pendência. Toda alteração fica registrada no histórico da própria pendência.
+function openEditarPendenciaModal(p, onDone){
+  const modal = document.createElement("div");
+  modal.className="modal-center";
+  modal.innerHTML = `<div class="modal-box">
+    <div class="mb-head">Editar dados de abertura — ${p.displayId}</div>
+    <div class="mb-body">
+      <div class="field"><label class="field-label">Descrição do obstáculo</label>
+        <textarea id="ep-desc">${escapeHtml(p.descricao)}</textarea></div>
+      <div class="field-row">
+        <div class="field"><label class="field-label">Canal de entrada</label>
+          <select id="ep-canal">${CANAIS.map(c=>`<option ${c===p.canal?"selected":""}>${c}</option>`).join("")}${CANAIS.includes(p.canal)?"":`<option selected>${escapeHtml(p.canal)}</option>`}</select></div>
+        <div class="field"><label class="field-label">Quem levantou</label><input type="text" id="ep-quem" value="${escapeHtml(p.quemLevantou)}"></div>
+      </div>
+      <div class="field"><label class="field-label">Data de abertura</label><input type="date" id="ep-data" value="${p.dataAbertura}"></div>
+    </div>
+    <div class="mb-foot"><button class="btn ghost" id="ep-cancel">Cancelar</button><button class="btn primary" id="ep-save">Salvar</button></div>
+  </div>`;
+  document.body.appendChild(modal);
+  modal.onclick=(e)=>{ if(e.target===modal) modal.remove(); };
+  modal.querySelector("#ep-cancel").onclick=()=>modal.remove();
+  modal.querySelector("#ep-save").onclick=()=>{
+    const desc = modal.querySelector("#ep-desc").value.trim();
+    const canal = modal.querySelector("#ep-canal").value;
+    const quem = modal.querySelector("#ep-quem").value.trim();
+    const data = modal.querySelector("#ep-data").value;
+    if(!desc || !quem || !data){ showToast("Preencha descrição, quem levantou e data"); return; }
+    const mudou = [];
+    if(desc!==p.descricao) mudou.push("descrição");
+    if(canal!==p.canal) mudou.push("canal");
+    if(quem!==p.quemLevantou) mudou.push("quem levantou");
+    if(data!==p.dataAbertura) mudou.push("data de abertura");
+    if(mudou.length) addHist(p, "Dados de abertura editados", "Campo(s) alterado(s): "+mudou.join(", ")+".");
+    p.descricao=desc; p.canal=canal; p.quemLevantou=quem; p.dataAbertura=data;
+    modal.remove();
+    persist();
+    if(onDone) onDone();
+    showToast(mudou.length ? "Pendência atualizada" : "Nada foi alterado");
+  };
+}
+
+/* =========================================================================
+   RITOS (E5 tração + E6 escalonamento)
+   ========================================================================= */
+function renderRitos(proj){
+  const wrap = document.createElement("div");
+  const todasList = pendenciasDoProjeto(proj.id);
+  const ativas = todasList.filter(p=>p.status==="ativa");
+  const emTriagem = todasList.filter(p=>p.status==="triagem").length;
+  const emQualificacao = todasList.filter(p=>p.status==="qualificando").length;
+  const emAtribuicao = todasList.filter(p=>p.status==="atribuindo").length;
+  const pipelinePendente = emTriagem + emQualificacao + emAtribuicao;
+
+  // ---- cabeçalho: de onde vem o que aparece aqui + atalho de criação ----
+  const header = document.createElement("div");
+  header.className="card";
+  header.style.marginBottom="14px";
+  header.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+    <div class="small muted">Esta aba só mostra pendências <strong>já atribuídas</strong> (dono + data de virada). O cadastro e o avanço de estágio acontecem na aba Pendências.</div>
+    <button class="btn sm primary" id="btn-nova-pendencia-rotina">+ Nova pendência</button>
+  </div>`;
+  if(pipelinePendente>0){
+    header.innerHTML += `<div class="alert-row warn" style="margin-top:10px;margin-bottom:0;">
+      <div class="ico">${pipelinePendente}</div>
+      <div class="txt">
+        <div class="t1">Há ${pipelinePendente} pendência(s) ainda no pipeline antes da tração</div>
+        <div class="t2">${emTriagem} em triagem · ${emQualificacao} em qualificação · ${emAtribuicao} aguardando atribuição — avance-as na aba Pendências para elas aparecerem aqui.</div>
+      </div>
+      <button class="btn sm" id="btn-ir-pendencias">Ir para Pendências</button>
+    </div>`;
+  }
+  wrap.appendChild(header);
+
+  // ---- rito diario ----
+  const diario = document.createElement("div");
+  diario.className="card";
+  const criticasHoje = ativas.filter(p=>p.severidade==="critica");
+  diario.innerHTML = `<h3 class="section-title">Rito diário — apenas severidade crítica</h3>
+    <div class="small muted" style="margin-bottom:10px;">Uma pergunta por item: o que impede a virada hoje? Sem status, sem relatório. 15 minutos, regras de mesa.</div>`;
+  if(!criticasHoje.length){
+    const msg = ativas.length ? "Nenhuma das pendências ativas é crítica agora — nada para o rito diário." : "Nenhuma pendência ativa ainda. Cadastre e atribua uma pendência para começar.";
+    diario.innerHTML += `<div class="empty-state" style="padding:18px 0;">${msg}</div>`;
+  } else {
+    criticasHoje.forEach(p=>{
+      diario.innerHTML += `<div class="action-box" style="margin-bottom:10px;">
+        <div style="display:flex;justify-content:space-between;gap:10px;">
+          <div>
+            <div style="font-weight:650;font-size:13px;">${p.displayId} — ${escapeHtml(p.descricao)}</div>
+            <div class="small muted">Dono: ${escapeHtml(p.dono)||"—"} · Próxima ação: ${escapeHtml(p.proximaAcao)||"—"} · Virada ${fmtDate(p.dataVirada)}</div>
+          </div>
+        </div>
+        <div class="actions">
+          <button class="btn sm primary" data-moveu="${p.id}">Houve movimento — atualizar</button>
+          <button class="btn sm danger" data-parado="${p.id}">Sem movimento hoje</button>
+          <button class="btn sm ghost" data-open="${p.id}">Ver detalhes</button>
+        </div>
+      </div>`;
+    });
+  }
+  wrap.appendChild(diario);
+
+  // ---- rito semanal ----
+  const semanal = document.createElement("div");
+  semanal.className="card";
+  semanal.style.marginTop="14px";
+  semanal.innerHTML = `<h3 class="section-title">Rito semanal — fila completa</h3>
+    <div class="small muted" style="margin-bottom:10px;">Reprioriza, reatribui, decide escalonamento e limpa itens mortos. 45 minutos.</div>`;
+  if(!ativas.length){
+    semanal.innerHTML += `<div class="empty-state" style="padding:18px 0;">Nenhuma pendência ativa no momento. ${pipelinePendente>0 ? "Você tem itens no pipeline aguardando avançar — veja o aviso acima." : "Cadastre a primeira pendência na aba Pendências."}</div>`;
+  } else {
+    let rows = "";
+    ativas.slice().sort((a,b)=>rankSev(b.severidade)-rankSev(a.severidade)).forEach(p=>{
+      rows += `<tr class="row-click" data-open="${p.id}">
+        <td class="mono">${p.displayId}</td>
+        <td style="max-width:260px;">${escapeHtml(p.descricao.slice(0,55))}${p.descricao.length>55?"…":""}</td>
+        <td><span class="badge ${p.severidade}">${SEVERIDADES[p.severidade].label}</span></td>
+        <td>${escapeHtml(p.dono)}</td>
+        <td class="mono">${p.ciclosSemMovimento||0}</td>
+      </tr>`;
+    });
+    semanal.innerHTML += `<table class="data"><thead><tr><th>ID</th><th>Descrição</th><th>Severidade</th><th>Dono</th><th>Ciclos parada</th></tr></thead><tbody>${rows}</tbody></table>`;
+  }
+  wrap.appendChild(semanal);
+
+  // ---- escalonamento ----
+  const escCard = document.createElement("div");
+  escCard.className="card";
+  escCard.style.marginTop="14px";
+  escCard.innerHTML = `<h3 class="section-title">Escalonamento automático</h3>
+    <div class="small muted" style="margin-bottom:10px;">Gatilho automático — ninguém decide subir, a regra sobe.</div>`;
+  const escalonadas = ativas.filter(p=>escalonamentoDe(p).length>0);
+  if(!escalonadas.length){
+    escCard.innerHTML += `<div class="empty-state" style="padding:18px 0;">Nenhum gatilho disparado.</div>`;
+  } else {
+    escalonadas.forEach(p=>{
+      const flags = escalonamentoDe(p);
+      const top = nivelMaisAlto(flags);
+      escCard.innerHTML += `<div class="alert-row crit">
+        <div class="ico">${top.sla}</div>
+        <div class="txt">
+          <div class="t1">${p.displayId} → sobe para <strong>${escapeHtml(nivelLabel(proj, top.nivel))}</strong></div>
+          <div class="t2">${flags.map(f=>f.desc).join(" · ")}</div>
+        </div>
+        <button class="btn sm" data-open="${p.id}">Tratar</button>
+      </div>`;
+    });
+  }
+  wrap.appendChild(escCard);
+
+  // ---- armadilhas comuns — as duas que hoje não tinham vigilância ----
+  const depLixo = armadilhaDepositoLixo(proj.id);
+  const confBacklog = armadilhaConfundeBacklog(proj.id);
+  if(depLixo.ativo || confBacklog.ativo){
+    const armCard = document.createElement("div");
+    armCard.className="card";
+    armCard.style.marginTop="14px";
+    let armHtml = `<h3 class="section-title">Armadilhas comuns</h3>
+      <div class="small muted" style="margin-bottom:10px;">Sintomas de fila, não de item — nenhum destes é urgente sozinho, mas o padrão é o problema.</div>`;
+    if(depLixo.ativo){
+      armHtml += `<div class="alert-row warn">
+        <div class="ico">🗑</div>
+        <div class="txt">
+          <div class="t1">Fila virando depósito de lixo</div>
+          <div class="t2">${depLixo.count} de ${depLixo.total} pendência(s) ativas são severidade baixa (${Math.round(depLixo.ratio*100)}%) — acumulando sem forçar decisão. Revise se ainda são pendências reais ou já resolveram sozinhas.</div>
+        </div>
+        <button class="btn sm" id="btn-ver-deplixo">Ver na fila</button>
+      </div>`;
+    }
+    if(confBacklog.ativo){
+      armHtml += `<div class="alert-row warn">
+        <div class="ico">📋</div>
+        <div class="txt">
+          <div class="t1">Fila se confundindo com backlog</div>
+          <div class="t2">${confBacklog.count} de ${confBacklog.total} pendência(s) ativas não estão ligadas a nenhum milestone (${Math.round(confBacklog.ratio*100)}%) — sem compromisso ameaçado, isso é tarefa de rotina, não pendência.</div>
+        </div>
+        <button class="btn sm" id="btn-ver-backlog">Ver na fila</button>
+      </div>`;
+    }
+    armCard.innerHTML = armHtml;
+    wrap.appendChild(armCard);
+    if(armCard.querySelector("#btn-ver-deplixo")) armCard.querySelector("#btn-ver-deplixo").onclick = ()=>{
+      state.filaFilterPreset = {projectId:proj.id, sev:"baixa"};
+      state.activeTab = "fila";
+      persist();
+    };
+    if(armCard.querySelector("#btn-ver-backlog")) armCard.querySelector("#btn-ver-backlog").onclick = ()=>{
+      state.filaFilterPreset = {projectId:proj.id, ms:"none"};
+      state.activeTab = "fila";
+      persist();
+    };
+  }
+
+  wrap.querySelectorAll("[data-open]").forEach(el=>{ el.onclick=()=>openPendenciaDrawer(el.dataset.open); });
+  wrap.querySelectorAll("[data-moveu]").forEach(el=>{
+    el.onclick = ()=>{
+      const p = state.pendencias.find(x=>x.id===el.dataset.moveu);
+      openAtualizarMovimentoModal(p);
+    };
+  });
+  wrap.querySelectorAll("[data-parado]").forEach(el=>{
+    el.onclick = ()=>{
+      const p = state.pendencias.find(x=>x.id===el.dataset.parado);
+      p.ciclosSemMovimento = (p.ciclosSemMovimento||0)+1;
+      addHist(p, "Rito diário", "Sem movimento — impedimento persiste ("+p.ciclosSemMovimento+" ciclo(s) sem movimento).");
+      persist();
+      showToast("Registrado: sem movimento hoje ("+p.ciclosSemMovimento+" ciclo(s))");
+    };
+  });
+  const btnNovaRotina = wrap.querySelector("#btn-nova-pendencia-rotina");
+  if(btnNovaRotina) btnNovaRotina.onclick = ()=>openNovaPendenciaModal(proj);
+  const btnIrPendencias = wrap.querySelector("#btn-ir-pendencias");
+  if(btnIrPendencias) btnIrPendencias.onclick = ()=>{ state.activeTab="fila"; persist(); };
+
+  return wrap;
+}
+
+function openAtualizarMovimentoModal(p){
+  const modal = document.createElement("div");
+  modal.className="modal-center";
+  modal.innerHTML = `<div class="modal-box">
+    <div class="mb-head">Atualizar próxima ação — ${p.displayId}</div>
+    <div class="mb-body">
+      <div class="field"><label class="field-label">Nova próxima ação (verbo + objeto + prazo)</label>
+        <textarea id="am-acao">${escapeHtml(p.proximaAcao)}</textarea></div>
+      <div class="field"><label class="field-label">Nova data de virada</label><input type="date" id="am-data" value="${p.dataVirada||todayISO()}"></div>
+      <div class="field"><label class="field-label">Nota do rito</label><textarea id="am-nota" placeholder="O que mudou desde ontem"></textarea></div>
+    </div>
+    <div class="mb-foot"><button class="btn ghost" id="am-cancel">Cancelar</button><button class="btn primary" id="am-save">Salvar</button></div>
+  </div>`;
+  document.body.appendChild(modal);
+  modal.onclick=(e)=>{ if(e.target===modal) modal.remove(); };
+  modal.querySelector("#am-cancel").onclick=()=>modal.remove();
+  modal.querySelector("#am-save").onclick=()=>{
+    p.proximaAcao = modal.querySelector("#am-acao").value.trim();
+    p.dataVirada = modal.querySelector("#am-data").value;
+    p.ultimoMovimento = todayISO();
+    p.ciclosSemMovimento = 0;
+    addHist(p, "Rito diário — movimento", modal.querySelector("#am-nota").value.trim());
+    modal.remove();
+    persist();
+    showToast("Movimento registrado — ciclo zerado");
+  };
+}
+
+/* =========================================================================
+   TENDÊNCIA (E8) + CHECKPOINT DE MILESTONE
+   ========================================================================= */
+function renderTendencia(proj){
+  const wrap = document.createElement("div");
+  const buckets = vazaoSemanal(proj.id, 6);
+  const maxV = Math.max(1, ...buckets.map(b=>Math.max(b.abertas,b.resolvidas)));
+
+  const chartCard = document.createElement("div");
+  chartCard.className="card";
+  chartCard.innerHTML = `<h3 class="section-title">Vazão da fila por semana</h3>`;
+  const bc = document.createElement("div");
+  bc.className="barchart";
+  buckets.forEach(b=>{
+    const ho = Math.round((b.abertas/maxV)*100);
+    const hc = Math.round((b.resolvidas/maxV)*100);
+    const lbl = b.end.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"});
+    bc.innerHTML += `<div class="bargroup">
+      <div class="bars">
+        <div class="bar open" style="height:${ho}px;" title="Abertas: ${b.abertas}"></div>
+        <div class="bar closed" style="height:${hc}px;" title="Resolvidas: ${b.resolvidas}"></div>
+      </div>
+      <div class="xlabel">${lbl}</div>
+    </div>`;
+  });
+  chartCard.appendChild(bc);
+  chartCard.innerHTML += `<div class="legend"><span><i style="background:var(--alta)"></i>Abertas</span><span><i style="background:var(--ok)"></i>Resolvidas</span></div>
+    <div class="kbd-hint">Vazão abaixo de 1 (resolvidas ÷ abertas) sustentada por várias semanas indica milestone em risco.</div>`;
+  wrap.appendChild(chartCard);
+
+  const stats = document.createElement("div");
+  stats.className="grid cols-3";
+  stats.style.marginTop="14px";
+  const idade = idadeMedia(proj.id), env = envelhecidas(proj.id);
+  const last = buckets[buckets.length-1];
+  const vazaoRate = last.abertas>0 ? (last.resolvidas/last.abertas).toFixed(2) : (last.resolvidas>0?"∞":"—");
+  stats.innerHTML = `
+    <div class="stat-card"><div class="label">Vazão (última semana)</div><div class="value">${vazaoRate}</div><div class="hint">resolvidas ÷ abertas</div></div>
+    <div class="stat-card ${idade>10?'amber':''}"><div class="label">Idade média</div><div class="value">${idade}d</div><div class="hint">pendências vivas</div></div>
+    <div class="stat-card ${env>0?'amber':''}"><div class="label">Envelhecidas</div><div class="value">${env}</div><div class="hint">2+ ciclos parados</div></div>
+  `;
+  wrap.appendChild(stats);
+
+  // checkpoint por milestone
+  const cpCard = document.createElement("div");
+  cpCard.className="card";
+  cpCard.style.marginTop="14px";
+  cpCard.innerHTML = `<h3 class="section-title">Checkpoint de milestone</h3>
+    <div class="small muted" style="margin-bottom:10px;">Não decidir também é uma decisão — e é a única que garante perder a data sem aviso prévio.</div>`;
+  if(!proj.milestones.length){
+    cpCard.innerHTML += `<div class="empty-state" style="padding:18px 0;">Cadastre milestones na aba Moldura para habilitar o checkpoint.</div>`;
+  }
+  proj.milestones.filter(m=>m.status==="ativo").forEach(m=>{
+    const folga = folgaMilestone(m);
+    const risk = folga<=0 ? "critica" : (folga<=7?"alta":"ok");
+    const ligadas = pendenciasDoProjeto(proj.id).filter(p=>p.milestoneId===m.id && isAberta(p));
+    const box = document.createElement("div");
+    box.className="action-box";
+    box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
+        <div>
+          <h4 style="margin:0 0 3px;">${escapeHtml(m.nome)}</h4>
+          <div class="small muted">Previsto ${fmtDate(m.dataPrevista)} · ${ligadas.length} pendência(s) aberta(s) ligadas · resp. ${escapeHtml(m.responsavel)}</div>
+        </div>
+        <span class="badge ${risk==='ok'?'ok':(risk==='alta'?'alta':'critica')}">${folga}d folga</span>
+      </div>
+      <div class="actions">
+        <button class="btn sm" data-cp="mantem" data-ms="${m.id}">Mantém a data</button>
+        <button class="btn sm" data-cp="reduz" data-ms="${m.id}">Reduz o escopo</button>
+        <button class="btn sm" data-cp="renegocia" data-ms="${m.id}">Renegocia o prazo</button>
+      </div>
+      ${m.decisoes.length ? `<div style="margin-top:10px;">` + m.decisoes.slice().reverse().slice(0,3).map(d=>
+        `<div class="hist-item"><span class="d">${fmtDate(d.data)}</span> — <strong>${d.tipo}</strong>: ${escapeHtml(d.justificativa)}${d.autor?` <span class="muted">· ${escapeHtml(d.autor)}</span>`:""}</div>`).join("") + `</div>` : ""}
+    `;
+    cpCard.appendChild(box);
+  });
+  wrap.appendChild(cpCard);
+
+  cpCard.querySelectorAll("[data-cp]").forEach(b=>{
+    b.onclick = ()=>openCheckpointModal(proj, milestone(proj.id, b.dataset.ms), b.dataset.cp);
+  });
+
+  return wrap;
+}
+
+/* Combina a moldura (escopo/milestones) com tendência e checkpoint numa única
+   aba "Milestones & Prazos" — conta uma história só: o que prometemos, como
+   estamos indo, e a decisão que isso exige. */
+function renderMilestonesTab(proj){
+  const wrap = document.createElement("div");
+  wrap.appendChild(renderMoldura(proj));
+
+  const divider = document.createElement("div");
+  divider.style.cssText = "display:flex;align-items:center;gap:10px;margin:24px 0 14px;";
+  divider.innerHTML = `<div style="height:1px;flex:1;background:var(--border);"></div>
+    <div class="small muted" style="font-weight:650;letter-spacing:.04em;">TENDÊNCIA E CHECKPOINT</div>
+    <div style="height:1px;flex:1;background:var(--border);"></div>`;
+  wrap.appendChild(divider);
+
+  wrap.appendChild(renderTendencia(proj));
+  return wrap;
+}
+
+function openCheckpointModal(proj, m, tipo){
+  const labels = {mantem:"Mantém a data", reduz:"Reduz o escopo", renegocia:"Renegocia o prazo"};
+  const modal = document.createElement("div");
+  modal.className="modal-center";
+  modal.innerHTML = `<div class="modal-box">
+    <div class="mb-head">${labels[tipo]} — ${escapeHtml(m.nome)}</div>
+    <div class="mb-body">
+      <div class="field"><label class="field-label">Justificativa (com base nos indicadores da fila, não em opinião)</label>
+        <textarea id="cp-just" placeholder="Ex: vazão de 1.2 nas últimas 3 semanas e folga de 6 dias sustentam manter a data."></textarea></div>
+      ${tipo==="renegocia" ? `<div class="field"><label class="field-label">Nova data prevista</label><input type="date" id="cp-data" value="${m.dataPrevista}"></div>` : ""}
+      ${tipo==="reduz" ? `<div class="field"><label class="field-label">O que sai do escopo</label><textarea id="cp-escopo" placeholder="Descreva o corte de abrangência com aceite formal do patrocinador${proj.patrocinador?" ("+escapeHtml(proj.patrocinador)+")":""}"></textarea></div>` : ""}
+    </div>
+    <div class="mb-foot"><button class="btn ghost" id="cp-cancel">Cancelar</button><button class="btn primary" id="cp-save">Registrar decisão</button></div>
+  </div>`;
+  document.body.appendChild(modal);
+  modal.onclick=(e)=>{ if(e.target===modal) modal.remove(); };
+  modal.querySelector("#cp-cancel").onclick=()=>modal.remove();
+  modal.querySelector("#cp-save").onclick=()=>{
+    const just = modal.querySelector("#cp-just").value.trim();
+    if(!just){ showToast("Justifique a decisão com base em dados da fila"); return; }
+    let justFinal = just;
+    if(tipo==="renegocia"){
+      const nova = modal.querySelector("#cp-data").value;
+      if(!nova){ showToast("Informe a nova data"); return; }
+      justFinal += " Nova data: "+fmtDate(nova)+" (era "+fmtDate(m.dataPrevista)+").";
+      m.dataPrevista = nova;
+    }
+    if(tipo==="reduz"){
+      const escopo = modal.querySelector("#cp-escopo").value.trim();
+      if(!escopo){ showToast("Descreva o que sai do escopo"); return; }
+      justFinal += " Escopo removido: "+escopo;
+    }
+    m.decisoes.push({data:todayISO(), tipo:labels[tipo], justificativa:justFinal, autor: state.currentUser||"Gestor"});
+    modal.remove();
+    persist();
+    showToast("Decisão de checkpoint registrada");
+  };
+}
+
+// Aceite de milestone (E-final da Moldura): fecha o ciclo do milestone.
+// Sem isso, um milestone concluído continuava contando folga negativa para sempre.
+function openAceiteMilestoneModal(proj, m){
+  const modal = document.createElement("div");
+  modal.className="modal-center";
+  modal.innerHTML = `<div class="modal-box">
+    <div class="mb-head">Aceitar milestone — ${escapeHtml(m.nome)}</div>
+    <div class="mb-body">
+      <div class="small muted" style="margin-bottom:10px;">Critério de aceite definido: <strong>${escapeHtml(m.criterio)}</strong></div>
+      <div class="field"><label class="field-label">Evidência do aceite (o que comprova que o critério foi atingido)</label>
+        <textarea id="ac-evid" placeholder="Ex: 3 transações homologadas ponta a ponta, evidência assinada pelo financeiro em anexo."></textarea></div>
+      <div class="field"><label class="field-label">Aceito por</label><input type="text" id="ac-autor" value="${escapeHtml(m.responsavel||state.currentUser||"")}" placeholder="Nome do responsável pelo aceite"></div>
+    </div>
+    <div class="mb-foot"><button class="btn ghost" id="ac-cancel">Cancelar</button><button class="btn primary" id="ac-save">Confirmar aceite</button></div>
+  </div>`;
+  document.body.appendChild(modal);
+  modal.onclick=(e)=>{ if(e.target===modal) modal.remove(); };
+  modal.querySelector("#ac-cancel").onclick=()=>modal.remove();
+  modal.querySelector("#ac-save").onclick=()=>{
+    const evid = modal.querySelector("#ac-evid").value.trim();
+    const autor = modal.querySelector("#ac-autor").value.trim() || state.currentUser || "Responsável";
+    if(!evid){ showToast("Descreva a evidência que comprova o critério de aceite — sem isso não é aceite, é suposição"); return; }
+    m.status = "concluido";
+    m.dataConclusao = todayISO();
+    delete m.semFolgaDesde;
+    m.decisoes.push({data:todayISO(), tipo:"Aceite (concluído)", justificativa:evid, autor});
+    modal.remove();
+    persist();
+    showToast("Milestone aceito e concluído");
+  };
+}
+
+function reabrirMilestone(proj, m){
+  const motivo = prompt("Motivo da reabertura do milestone (ex: aceite indevido, critério deixou de ser atendido):");
+  if(motivo===null) return;
+  if(!motivo.trim()){ showToast("Informe o motivo da reabertura"); return; }
+  m.status = "ativo";
+  delete m.dataConclusao;
+  m.decisoes.push({data:todayISO(), tipo:"Reabertura do milestone", justificativa:motivo.trim(), autor: state.currentUser||"Gestor"});
+  persist();
+  showToast("Milestone reaberto — voltou a contar folga e a aparecer no checkpoint");
+}
+
+// Fecha o loop "mudança de escopo → Moldura": a pendência triada como mudança de
+// escopo deixa de só arquivar com uma nota solta — vira uma decisão formal que
+// (se aprovada) altera de verdade o texto do contrato do projeto, com versão e
+// vínculo de volta para a pendência que originou.
+function openMudancaEscopoModal(proj, p, onDone){
+  const modal = document.createElement("div");
+  modal.className="modal-center";
+  modal.innerHTML = `<div class="modal-box">
+    <div class="mb-head">Mudança de escopo — decisão formal (${p.displayId})</div>
+    <div class="mb-body">
+      <div class="grid cols-2" style="margin-bottom:12px;">
+        <div><label class="field-label">Dentro do escopo (atual)</label><div class="small muted" style="white-space:pre-wrap;max-height:90px;overflow-y:auto;">${escapeHtml(proj.dentro||"—")}</div></div>
+        <div><label class="field-label">Fora do escopo (atual)</label><div class="small muted" style="white-space:pre-wrap;max-height:90px;overflow-y:auto;">${escapeHtml(proj.fora||"—")}</div></div>
+      </div>
+      <div class="field"><label class="field-label">O que está sendo pedido</label>
+        <textarea id="me-desc">${escapeHtml(p.descricao||"")}</textarea></div>
+      <div class="field"><label class="field-label">Direção da mudança</label>
+        <select id="me-direcao">
+          <option value="dentro">Passa a entrar no escopo ("Dentro")</option>
+          <option value="fora">Passa a ficar explicitamente fora ("Fora")</option>
+        </select></div>
+      <div class="field"><label class="field-label">Decisão</label>
+        <select id="me-decisao"><option value="aprovada">Aprovada</option><option value="rejeitada">Rejeitada</option></select></div>
+      <div class="field"><label class="field-label">Decidido por (Patrocinador)</label>
+        <input type="text" id="me-decisor" value="${escapeHtml(proj.patrocinador||"")}" placeholder="Nome de quem decidiu"></div>
+      <div class="field"><label class="field-label">Justificativa da decisão</label>
+        <textarea id="me-just" placeholder="Por que aprovar ou rejeitar — vira parte do histórico versionado da moldura"></textarea></div>
+    </div>
+    <div class="mb-foot"><button class="btn ghost" id="me-cancel">Cancelar</button><button class="btn primary" id="me-save">Registrar decisão</button></div>
+  </div>`;
+  document.body.appendChild(modal);
+  modal.onclick=(e)=>{ if(e.target===modal) modal.remove(); };
+  modal.querySelector("#me-cancel").onclick=()=>modal.remove();
+  modal.querySelector("#me-save").onclick=()=>{
+    const desc = modal.querySelector("#me-desc").value.trim();
+    const direcao = modal.querySelector("#me-direcao").value;
+    const decisao = modal.querySelector("#me-decisao").value;
+    const decisor = modal.querySelector("#me-decisor").value.trim();
+    const justificativa = modal.querySelector("#me-just").value.trim();
+    if(!desc){ showToast("Descreva o que está sendo pedido"); return; }
+    if(!decisor){ showToast("Informe quem decidiu — mudança de escopo não fica sem decisor nomeado"); return; }
+    if(!justificativa){ showToast("Justifique a decisão — isso vira parte do contrato do projeto"); return; }
+
+    const campo = direcao; // "dentro" ou "fora"
+    const antes = proj[campo] || "";
+    let depois = antes;
+    let origem, encaminhamentoNota, histEvento;
+
+    if(decisao==="aprovada"){
+      const linha = "- "+desc+" (aprovado em "+fmtDate(todayISO())+", decisor: "+decisor+")";
+      depois = antes ? antes+"\n"+linha : linha;
+      proj[campo] = depois;
+      origem = "Mudança de escopo aprovada";
+      encaminhamentoNota = "Mudança de escopo APROVADA por "+decisor+" — "+desc;
+      histEvento = "Encaminhada — mudança de escopo aprovada";
+    } else {
+      origem = "Mudança de escopo rejeitada";
+      encaminhamentoNota = "Mudança de escopo REJEITADA por "+decisor+" — "+desc;
+      histEvento = "Encaminhada — mudança de escopo rejeitada";
+    }
+
+    registrarVersaoMoldura(proj, campo, antes, depois, origem, justificativa, p.id);
+    const versao = proj.molduraHistorico[proj.molduraHistorico.length-1];
+    p.status = "encaminhada";
+    p.encaminhamentoNota = encaminhamentoNota;
+    p.molduraChangeId = versao.id;
+    addHist(p, histEvento, desc+" — decidido por "+decisor+". "+justificativa);
+
+    modal.remove();
+    persist();
+    if(onDone) onDone();
+    showToast(decisao==="aprovada" ? "Mudança de escopo aprovada — moldura atualizada e versionada" : "Mudança de escopo rejeitada — decisão registrada no histórico");
+  };
+}
+
+/* =========================================================================
+   DRAWER DE PENDÊNCIA — motor do fluxo E1→E7
+   ========================================================================= */
+function openPendenciaDrawer(pid){
+  const p = state.pendencias.find(x=>x.id===pid);
+  if(!p) return;
+  const proj = getProject(p.projectId);
+
+  const overlay = document.createElement("div");
+  overlay.className="overlay";
+  overlay.onclick = (e)=>{ if(e.target===overlay) overlay.remove(); };
+
+  const drawer = document.createElement("div");
+  drawer.className="drawer";
+  overlay.appendChild(drawer);
+  document.body.appendChild(overlay);
+
+  function close(){ overlay.remove(); }
+
+  function stageIndex(){
+    if(p.status==="triagem") return 0;
+    if(p.status==="qualificando") return 1;
+    if(p.status==="atribuindo") return 2;
+    if(p.status==="ativa") return 3;
+    if(p.status==="fechada" || p.status==="encaminhada") return 4;
+    return 0;
+  }
+
+  function draw(){
+    const idx = stageIndex();
+    const m = milestone(proj.id, p.milestoneId);
+    const esc = escalonamentoDe(p);
+
+    let stepperHtml = `<div class="stepper">`;
+    ESTAGIOS.forEach((s,i)=>{
+      const done = i<idx || p.status==="fechada"&&i<=4;
+      const current = i===idx && p.status!=="encaminhada";
+      stepperHtml += `<div class="step ${done?"done":""} ${current?"current":""}"><div class="circ">${done?"✓":i+1}</div><div class="lbl">${s.lbl}</div></div>`;
+      if(i<ESTAGIOS.length-1) stepperHtml += `<div class="line ${i<idx?"done":""}"></div>`;
+    });
+    stepperHtml += `</div>`;
+    if(p.status!=="encaminhada"){
+      stepperHtml += `<div class="small muted" style="margin-top:-10px;margin-bottom:14px;">Etapa ${idx+1} de ${ESTAGIOS.length} — ${ESTAGIOS[idx].desc}</div>`;
+    }
+
+    let body = "";
+
+    // ---- resumo sempre visível ----
+    body += `<div class="grid cols-2" style="margin-bottom:14px;">
+      <div><label class="field-label">Canal</label><div class="small">${escapeHtml(p.canal)}</div></div>
+      <div><label class="field-label">Quem levantou</label><div class="small">${escapeHtml(p.quemLevantou)}</div></div>
+      <div><label class="field-label">Aberta em</label><div class="small mono">${fmtDate(p.dataAbertura)} (${daysBetween(p.dataAbertura,todayISO())}d atrás)</div></div>
+      <div><label class="field-label">Milestone</label><div class="small">${m?escapeHtml(m.nome):"—"}</div></div>
+    </div>`;
+
+    if(esc.length){
+      const top = nivelMaisAlto(esc);
+      body += `<div class="action-box" style="border-left:3px solid var(--critica);">
+        <h4 style="color:var(--critica);">⚠ Precisa escalar — nível ${escapeHtml(nivelLabel(proj, top.nivel))} (responder em ${top.sla})</h4>
+        <div class="small">${esc.map(f=>f.desc).join(" · ")}</div>
+      </div>`;
+    }
+
+    // ---- por estágio ----
+    if(p.status==="triagem"){
+      body += `<div class="action-box">
+        <h4>O que é isso, de fato?</h4>
+        <div class="small muted" style="margin-bottom:12px;">Toda pendência nova passa por essa pergunta antes de virar trabalho de verdade. Escolha a opção que descreve o caso — sem quarta alternativa.</div>
+        <div class="triagem-opt">
+          <div class="to-txt"><div class="to-t">Já foi resolvido, ou é o mesmo problema de outra pendência</div><div class="to-d">Fecha aqui mesmo, sem seguir adiante.</div></div>
+          <button class="btn sm" id="act-fecha">Fechar</button>
+        </div>
+        <div class="triagem-opt">
+          <div class="to-txt"><div class="to-t">É uma tarefa comum, não bloqueia nada</div><div class="to-d">Encaminha para quem cuida da rotina do dia a dia.</div></div>
+          <button class="btn sm" id="act-encaminha-rotina">Encaminhar (rotina)</button>
+        </div>
+        <div class="triagem-opt">
+          <div class="to-txt"><div class="to-t">É um pedido para mudar o escopo combinado</div><div class="to-d">Vira uma solicitação formal de mudança, fora da fila de pendências.</div></div>
+          <button class="btn sm" id="act-encaminha-mudanca">Encaminhar (mudança de escopo)</button>
+        </div>
+        <div class="triagem-opt" style="border-color:var(--accent);background:var(--accent-soft);">
+          <div class="to-txt"><div class="to-t">É um obstáculo real, que ameaça algo</div><div class="to-d">Segue para classificar a urgência e decidir quem cuida.</div></div>
+          <button class="btn sm primary" id="act-segue">Seguir →</button>
+        </div>
+      </div>`;
+    }
+    else if(p.status==="qualificando"){
+      const msSel = milestone(proj.id, p.milestoneId);
+      const folgaAtualTxt = msSel ? folgaMilestone(msSel)+"d de folga hoje" : "sem milestone selecionado";
+      body += `<div class="action-box">
+        <h4>Qual a urgência, e quem costuma resolver esse tipo de coisa?</h4>
+        <div class="small muted" style="margin-bottom:12px;">A severidade decide com que frequência isso é acompanhado. O tipo decide para quem levar o problema.</div>
+        <div class="field"><label class="field-label">Qual milestone isso ameaça?</label>
+          <select id="q-milestone"><option value="">Nenhum (prioridade cai automaticamente)</option>
+            ${proj.milestones.map(mm=>`<option value="${mm.id}" ${p.milestoneId===mm.id?"selected":""}>${escapeHtml(mm.nome)}</option>`).join("")}
+          </select></div>
+        <div class="field"><label class="field-label">Quanto de folga isso consome? (dias)</label>
+          <input type="number" id="q-folga" min="0" value="${p.folgaConsumidaDias||0}" ${msSel?"":"disabled"}>
+          <div class="help" id="q-folga-help">${escapeHtml(folgaAtualTxt)}. A severidade abaixo já vem sugerida a partir disso — você pode trocar clicando em outra opção.</div>
+        </div>
+        <div class="field"><label class="field-label">Severidade ${p.severidade?`<span class="small muted">(sugerida: ${SEVERIDADES[suggestSeveridade(msSel, p.folgaConsumidaDias)].label})</span>`:""}</label>
+          <div class="chip-select" id="q-sev">
+            ${Object.entries(SEVERIDADES).map(([k,v])=>`<div class="chip ${p.severidade===k?"on":""}" data-sev="${k}">${v.label} <span class="muted small">— ${v.cadencia}</span></div>`).join("")}
+          </div>
+          <div class="help" id="q-sev-help">${p.severidade?SEVERIDADES[p.severidade].criterio:"Selecione com base na folga consumida do milestone."}</div>
+        </div>
+        <div class="field"><label class="field-label">Tipo — para onde isso deveria ir</label>
+          <div class="chip-select" id="q-tipo">
+            ${Object.entries(TIPOS).map(([k,v])=>`<div class="chip ${p.tipo===k?"on":""}" data-tipo="${k}">${v.label}</div>`).join("")}
+          </div>
+          <div class="help" id="q-tipo-help">${p.tipo?TIPOS[p.tipo].rota:"Escolha o tipo para ver a orientação de rota aqui."}</div>
+        </div>
+        <div class="actions"><button class="btn sm primary" id="act-qualificar">Confirmar e avançar →</button></div>
+      </div>`;
+    }
+    else if(p.status==="atribuindo"){
+      body += `<div class="action-box">
+        <h4>Quem cuida disso, e até quando?</h4>
+        <div class="small muted" style="margin-bottom:12px;">Três respostas transformam um registro em compromisso: uma pessoa (não uma área), uma data real, e o próximo passo concreto.</div>
+        <div class="field"><label class="field-label">Dono (uma pessoa, nunca uma área)</label><input type="text" id="a-dono" value="${escapeHtml(p.dono)}" placeholder='Ex: "Marina" — nunca "TI"'></div>
+        ${p.tipo==="decisao" ? `<div class="field"><label class="field-label"><input type="checkbox" id="a-decisor" ${p.decisorDefinido?"checked":""} style="width:auto;margin-right:6px;">Já sabemos quem tem autoridade para decidir</label></div>` : ""}
+        <div class="field"><label class="field-label">Data de virada (um compromisso, não uma estimativa)</label><input type="date" id="a-data" value="${p.dataVirada}"></div>
+        <div class="field"><label class="field-label">Próximo passo (verbo + o quê + até quando)</label><textarea id="a-acao" placeholder='Ex: "enviar minuta ao jurídico até quinta"'>${escapeHtml(p.proximaAcao)}</textarea></div>
+        <div class="kbd-hint">💡 Teste rápido: leia os três campos em voz alta. Se não der pra dizer quem faz o quê até quando, ainda não está pronta.</div>
+        <div class="actions"><button class="btn sm primary" id="act-atribuir">Confirmar e começar a acompanhar →</button></div>
+      </div>`;
+    }
+    else if(p.status==="ativa"){
+      body += `<div class="action-box">
+        <h4>Acompanhando até resolver</h4>
+        <div class="small muted" style="margin-bottom:12px;">A cada rito, só duas perguntas: o próximo passo mudou? Ou ficou parado?</div>
+        <div class="grid cols-2">
+          <div><label class="field-label">Severidade</label>
+            <select id="t-sev">${Object.entries(SEVERIDADES).map(([k,v])=>`<option value="${k}" ${p.severidade===k?"selected":""}>${v.label}</option>`).join("")}</select></div>
+          <div><label class="field-label">Dono</label><input type="text" id="t-dono" value="${escapeHtml(p.dono)}"></div>
+          <div><label class="field-label">Data de virada</label><input type="date" id="t-data" value="${p.dataVirada}"></div>
+          <div><label class="field-label">Ciclos sem movimento</label><div class="mono" style="padding-top:8px;">${p.ciclosSemMovimento||0}${(p.ciclosSemMovimento||0)>=1?" ⚠":""}</div></div>
+          <div><label class="field-label">Milestone</label>
+            <select id="t-ms"><option value="">— Sem milestone —</option>${proj.milestones.map(mm=>`<option value="${mm.id}" ${p.milestoneId===mm.id?"selected":""}>${escapeHtml(mm.nome)}</option>`).join("")}</select></div>
+          <div><label class="field-label">Tipo</label>
+            <select id="t-tipo">${Object.entries(TIPOS).map(([k,v])=>`<option value="${k}" ${p.tipo===k?"selected":""}>${v.label}</option>`).join("")}</select></div>
+        </div>
+        <div class="field"><label class="field-label">Próximo passo</label><textarea id="t-acao">${escapeHtml(p.proximaAcao)}</textarea></div>
+        <div class="actions">
+          <button class="btn sm primary" id="act-atualizar">Salvar atualização</button>
+          <button class="btn sm danger" id="act-parado">Marcar sem movimento hoje</button>
+        </div>
+      </div>
+      <div class="action-box">
+        <h4>Pronto para fechar?</h4>
+        <div class="small muted" style="margin-bottom:12px;">Só fecha com uma prova concreta — não basta alguém dizer que "está ok".</div>
+        <div class="field"><label class="field-label">Que prova comprova a resolução?</label>
+          <select id="f-evid">${EVIDENCIAS.map(e=>`<option>${e}</option>`).join("")}</select></div>
+        <div class="field"><label class="field-label">Detalhe a evidência</label><textarea id="f-desc" placeholder="Descreva o que comprova a resolução"></textarea></div>
+        <div class="actions"><button class="btn sm" id="act-fechar">Fechar pendência</button></div>
+      </div>`;
+    }
+    else if(p.status==="fechada"){
+      body += `<div class="action-box">
+        <h4>Concluída</h4>
+        <div class="small"><strong>Evidência:</strong> ${escapeHtml(p.fechamento.evidenciaTipo)}</div>
+        <div class="small" style="margin-top:4px;">${escapeHtml(p.fechamento.evidenciaDesc)}</div>
+        <div class="small muted" style="margin-top:4px;">Concluída em ${fmtDate(p.fechamento.data)}</div>
+        <div class="kbd-hint">💡 Se o problema voltar, reabra esta MESMA pendência — não crie uma nova. Um ID novo esconde o histórico e faz os números de vazão mentirem.</div>
+        <div class="actions"><button class="btn sm danger" id="act-reabrir">Reabrir esta pendência</button></div>
+      </div>`;
+    }
+    else if(p.status==="encaminhada"){
+      body += `<div class="action-box">
+        <h4>Encaminhada para fora da fila</h4>
+        <div class="small muted" style="margin-bottom:8px;">Este item não é mais acompanhado aqui — foi resolvido como rotina ou virou um pedido formal de mudança.</div>
+        <div class="small">${escapeHtml(p.encaminhamentoNota||"")}</div>
+        ${p.molduraChangeId ? `<button class="btn sm" style="margin-top:8px;" id="act-ver-moldura">Ver a mudança na Moldura</button>` : ""}
+      </div>`;
+    }
+
+    // ---- historico ----
+    body += `<h3 class="section-title" style="margin-top:18px;">Histórico</h3>`;
+    p.historico.slice().reverse().forEach(h=>{
+      body += `<div class="hist-item"><span class="d">${fmtDate(h.data)}</span> — <strong>${escapeHtml(h.evento)}</strong>${h.nota?": "+escapeHtml(h.nota):""}${h.autor?` <span class="muted">· ${escapeHtml(h.autor)}</span>`:""}</div>`;
+    });
+    if(p.reaberturas.length){
+      body += `<h3 class="section-title" style="margin-top:14px;">Reaberturas</h3>`;
+      p.reaberturas.forEach(r=>{ body += `<div class="hist-item"><span class="d">${fmtDate(r.data)}</span> — ${escapeHtml(r.motivo)}${r.autor?` <span class="muted">· ${escapeHtml(r.autor)}</span>`:""}</div>`; });
+    }
+
+    drawer.innerHTML = `
+      <div class="drawer-head">
+        <button class="drawer-close" id="drawer-close">×</button>
+        <div class="id">${p.displayId} · ${escapeHtml(proj.nome)}</div>
+        <h2>${escapeHtml(p.descricao)} <button class="icon-btn" id="act-editar-dados" title="Editar dados de abertura" style="vertical-align:middle;">✎</button></h2>
+        ${stepperHtml}
+      </div>
+      <div class="drawer-body">${body}</div>
+    `;
+    drawer.querySelector("#drawer-close").onclick = close;
+    bindActions();
+    if(drawer.querySelector("#act-editar-dados")) drawer.querySelector("#act-editar-dados").onclick = ()=> openEditarPendenciaModal(p, draw);
+  }
+
+  function bindActions(){
+    const q = (sel)=>drawer.querySelector(sel);
+
+    if(q("#act-fecha")) q("#act-fecha").onclick = ()=>{
+      const nota = prompt("Nota de fechamento (ID original duplicado ou evidência de resolução):");
+      if(nota===null) return;
+      p.status="fechada";
+      p.fechamento={data:todayISO(), evidenciaTipo:"Triagem — duplicada/resolvida", evidenciaDesc:nota};
+      addHist(p,"Fechada na triagem", nota);
+      persist(); draw(); showToast("Pendência fechada na triagem");
+    };
+    if(q("#act-encaminha-rotina")) q("#act-encaminha-rotina").onclick = ()=>{
+      const nota = prompt("Para quem / qual atividade de rotina isto foi encaminhado?");
+      if(nota===null) return;
+      p.status="encaminhada"; p.encaminhamentoNota="Tarefa de rotina → "+nota;
+      addHist(p,"Encaminhada — rotina", nota);
+      persist(); draw(); showToast("Encaminhada como rotina");
+    };
+    if(q("#act-encaminha-mudanca")) q("#act-encaminha-mudanca").onclick = ()=>{
+      openMudancaEscopoModal(proj, p, ()=>{ draw(); });
+    };
+    if(q("#act-segue")) q("#act-segue").onclick = ()=>{
+      p.status="qualificando";
+      addHist(p,"Seguiu para qualificação","É pendência real.");
+      persist(); draw();
+    };
+
+    if(q("#q-milestone")) q("#q-milestone").onchange = ()=>{
+      p.milestoneId = q("#q-milestone").value || null;
+      const folgaVal = q("#q-folga") ? q("#q-folga").value : 0;
+      p.folgaConsumidaDias = Number(folgaVal)||0;
+      p.severidade = suggestSeveridade(milestone(proj.id, p.milestoneId), p.folgaConsumidaDias);
+      draw();
+    };
+    if(q("#q-folga")) q("#q-folga").onchange = ()=>{
+      p.folgaConsumidaDias = Number(q("#q-folga").value)||0;
+      p.severidade = suggestSeveridade(milestone(proj.id, p.milestoneId), p.folgaConsumidaDias);
+      draw();
+    };
+    if(q("#q-sev")){
+      q("#q-sev").querySelectorAll(".chip").forEach(c=>{
+        c.onclick = ()=>{ p.severidade=c.dataset.sev; draw(); };
+      });
+    }
+    if(q("#q-tipo")){
+      q("#q-tipo").querySelectorAll(".chip").forEach(c=>{
+        c.onclick = ()=>{ p.tipo=c.dataset.tipo; p.decisorDefinido = c.dataset.tipo==="decisao" ? !!p.dono : true; draw(); };
+      });
+    }
+    if(q("#act-qualificar")) q("#act-qualificar").onclick = ()=>{
+      const msId = q("#q-milestone").value;
+      if(!p.severidade || !p.tipo){ showToast("Selecione severidade e tipo"); return; }
+      p.milestoneId = msId||null;
+      p.status="atribuindo";
+      addHist(p,"Qualificada", "Severidade "+SEVERIDADES[p.severidade].label+" · Tipo "+TIPOS[p.tipo].label);
+      persist(); draw();
+    };
+
+    if(q("#act-atribuir")) q("#act-atribuir").onclick = ()=>{
+      const dono = q("#a-dono").value.trim();
+      const data = q("#a-data").value;
+      const acao = q("#a-acao").value.trim();
+      if(!dono || !data || !acao){ showToast("Preencha dono, data de virada e próxima ação"); return; }
+      p.dono=dono; p.dataVirada=data; p.proximaAcao=acao;
+      if(p.tipo==="decisao") p.decisorDefinido = q("#a-decisor") ? q("#a-decisor").checked : true;
+      p.status="ativa"; p.ultimoMovimento=todayISO(); p.ciclosSemMovimento=0;
+      addHist(p,"Atribuída", dono+" — "+acao);
+      persist(); draw();
+      showToast("Pendência atribuída — em tração");
+    };
+
+    if(q("#act-atualizar")) q("#act-atualizar").onclick = ()=>{
+      p.severidade = q("#t-sev").value;
+      p.dono = q("#t-dono").value.trim();
+      p.dataVirada = q("#t-data").value;
+      p.proximaAcao = q("#t-acao").value.trim();
+      p.milestoneId = q("#t-ms").value || null;
+      const novoTipo = q("#t-tipo").value;
+      if(novoTipo==="decisao" && p.tipo!=="decisao") p.decisorDefinido = !!p.dono;
+      p.tipo = novoTipo;
+      p.ultimoMovimento = todayISO(); p.ciclosSemMovimento=0;
+      addHist(p,"Atualizada em tração", p.proximaAcao);
+      persist(); draw();
+      showToast("Atualizado");
+    };
+    if(q("#act-parado")) q("#act-parado").onclick = ()=>{
+      p.ciclosSemMovimento=(p.ciclosSemMovimento||0)+1;
+      addHist(p,"Sem movimento", p.ciclosSemMovimento+" ciclo(s) sem movimento.");
+      persist(); draw();
+    };
+    if(q("#act-fechar")) q("#act-fechar").onclick = ()=>{
+      const desc = q("#f-desc").value.trim();
+      if(!desc){ showToast("Descreva a evidência"); return; }
+      p.status="fechada";
+      p.fechamento={data:todayISO(), evidenciaTipo:q("#f-evid").value, evidenciaDesc:desc};
+      addHist(p,"Fechada", q("#f-evid").value);
+      persist(); draw();
+      showToast("Pendência fechada com evidência");
+    };
+    if(q("#act-ver-moldura")) q("#act-ver-moldura").onclick = ()=>{
+      close();
+      state.activeProjectId = proj.id; state.activeView="project"; state.activeTab="milestones";
+      persist();
+    };
+    if(q("#act-reabrir")) q("#act-reabrir").onclick = ()=>{
+      const motivo = prompt("Motivo da reabertura (o problema voltou):");
+      if(motivo===null) return;
+      p.reaberturas.push({data:todayISO(), motivo, autor: state.currentUser||"Gestor"});
+      p.status="ativa"; p.ciclosSemMovimento=0; p.ultimoMovimento=todayISO();
+      p.fechamento=null;
+      addHist(p,"Reaberta (mesmo ID)", motivo);
+      persist(); draw();
+      showToast("Pendência reaberta — mesmo ID mantido");
+    };
+  }
+
+  draw();
+}
+
+/* =========================================================================
+   PROJETOS — criação / import / export
+   ========================================================================= */
+function openNovoProjetoModal(){
+  const modal = document.createElement("div");
+  modal.className="modal-center";
+  const cor = PROJECT_COLORS[state.projects.length % PROJECT_COLORS.length];
+  modal.innerHTML = `<div class="modal-box">
+    <div class="mb-head">Novo projeto — abre a moldura (E0)</div>
+    <div class="mb-body">
+      <div class="field"><label class="field-label">Nome do projeto</label><input type="text" id="np-nome" placeholder="Ex: Migração ERP — Financeiro"></div>
+      <div class="field"><label class="field-label">Sigla (prefixo dos IDs de pendência)</label><input type="text" id="np-sigla" maxlength="6" placeholder="Ex: ERP"></div>
+      <div class="field"><label class="field-label">Cor</label>
+        <div class="color-pick" id="np-cores">${PROJECT_COLORS.map(c=>`<div class="sw ${c===cor?"sel":""}" style="background:${c}" data-c="${c}"></div>`).join("")}</div>
+      </div>
+      <div class="field"><label class="field-label">Dentro do escopo</label><textarea id="np-dentro"></textarea></div>
+      <div class="field"><label class="field-label">Fora do escopo</label><textarea id="np-fora"></textarea></div>
+      <div class="field"><label class="field-label">Premissas do prazo</label><textarea id="np-premissas"></textarea></div>
+      <div class="field"><label class="field-label">Patrocinador (decide mudança de escopo e recebe escalonamento de Patrocínio)</label><input type="text" id="np-patrocinador" placeholder="Ex: Roberto Simões (Diretor Financeiro)"></div>
+    </div>
+    <div class="mb-foot"><button class="btn ghost" id="np-cancel">Cancelar</button><button class="btn primary" id="np-save">Criar projeto</button></div>
+  </div>`;
+  document.body.appendChild(modal);
+  let corSel = cor;
+  modal.querySelectorAll(".sw").forEach(s=>{ s.onclick=()=>{ modal.querySelectorAll(".sw").forEach(x=>x.classList.remove("sel")); s.classList.add("sel"); corSel=s.dataset.c; }; });
+  modal.onclick=(e)=>{ if(e.target===modal) modal.remove(); };
+  modal.querySelector("#np-cancel").onclick=()=>modal.remove();
+  modal.querySelector("#np-save").onclick=()=>{
+    const nome = modal.querySelector("#np-nome").value.trim();
+    let sigla = modal.querySelector("#np-sigla").value.trim().toUpperCase();
+    if(!nome){ showToast("Dê um nome ao projeto"); return; }
+    if(!sigla) sigla = nome.replace(/[^A-Za-z]/g,"").slice(0,3).toUpperCase()||"PRJ";
+    const proj = {
+      id:uid("proj"), nome, sigla, cor:corSel,
+      dentro: modal.querySelector("#np-dentro").value.trim(),
+      fora: modal.querySelector("#np-fora").value.trim(),
+      premissas: modal.querySelector("#np-premissas").value.trim(),
+      patrocinador: modal.querySelector("#np-patrocinador").value.trim(),
+      seq:0, criadoEm: nowISO(), milestones:[],
+      arquivado:false, escalonamentoConfig:{ciclos:2, criticaDias:5},
+      molduraHistorico:[],
+    };
+    state.projects.push(proj);
+    state.activeView="project"; state.activeProjectId=proj.id; state.activeTab="milestones";
+    modal.remove();
+    persist();
+    showToast("Projeto criado — cadastre os milestones");
+  };
+}
+
+function openEditarProjetoModal(proj){
+  const modal = document.createElement("div");
+  modal.className="modal-center";
+  modal.innerHTML = `<div class="modal-box">
+    <div class="mb-head">Editar projeto</div>
+    <div class="mb-body">
+      <div class="field"><label class="field-label">Nome do projeto</label><input type="text" id="ep-nome" value="${escapeHtml(proj.nome)}"></div>
+      <div class="field"><label class="field-label">Sigla (prefixo dos IDs de pendência)</label><input type="text" id="ep-sigla" maxlength="6" value="${escapeHtml(proj.sigla)}"></div>
+      <div class="field"><label class="field-label">Cor</label>
+        <div class="color-pick" id="ep-cores">${PROJECT_COLORS.map(c=>`<div class="sw ${c===proj.cor?"sel":""}" style="background:${c}" data-c="${c}"></div>`).join("")}</div>
+      </div>
+      <div class="small muted">Mudar a sigla não altera os IDs de pendência já criados — só vale para os próximos.</div>
+    </div>
+    <div class="mb-foot"><button class="btn ghost" id="ep-cancel">Cancelar</button><button class="btn primary" id="ep-save">Salvar</button></div>
+  </div>`;
+  document.body.appendChild(modal);
+  let corSel = proj.cor;
+  modal.querySelectorAll(".sw").forEach(s=>{ s.onclick=()=>{ modal.querySelectorAll(".sw").forEach(x=>x.classList.remove("sel")); s.classList.add("sel"); corSel=s.dataset.c; }; });
+  modal.onclick=(e)=>{ if(e.target===modal) modal.remove(); };
+  modal.querySelector("#ep-cancel").onclick=()=>modal.remove();
+  modal.querySelector("#ep-save").onclick=()=>{
+    const nome = modal.querySelector("#ep-nome").value.trim();
+    let sigla = modal.querySelector("#ep-sigla").value.trim().toUpperCase();
+    if(!nome){ showToast("Dê um nome ao projeto"); return; }
+    if(!sigla) sigla = nome.replace(/[^A-Za-z]/g,"").slice(0,3).toUpperCase()||"PRJ";
+    proj.nome = nome; proj.sigla = sigla; proj.cor = corSel;
+    modal.remove();
+    persist();
+    showToast("Projeto atualizado");
+  };
+}
+
+function downloadTextFile(filename, content, mime){
+  const blob = new Blob([content], {type:(mime||"text/plain")+";charset=utf-8"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href=url; a.download=filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  try{ if(typeof URL.revokeObjectURL==="function") URL.revokeObjectURL(url); }catch(e){ /* ambiente sem suporte — ignora */ }
+  showToast("Relatório exportado");
+}
+
+function reportForProject(proj){
+  const lines = [];
+  lines.push("# Relatório de status — "+proj.nome);
+  lines.push("_Gerado em "+fmtDate(todayISO())+"_");
+  lines.push("");
+  lines.push("**Patrocinador:** "+(proj.patrocinador||"—")+" · **Gestor:** "+(proj.gestor||"—"));
+  lines.push("");
+  lines.push("## Moldura — milestones");
+  if(!proj.milestones.length){
+    lines.push("Nenhum milestone cadastrado.");
+  } else {
+    proj.milestones.forEach(m=>{
+      const folga = folgaMilestone(m);
+      lines.push("- **"+m.nome+"** — previsto "+fmtDate(m.dataPrevista)+" · folga "+folga+"d · responsável "+ (m.responsavel||"—"));
+      if(m.decisoes.length){
+        const last = m.decisoes[m.decisoes.length-1];
+        lines.push("  - Última decisão de checkpoint: "+last.tipo+" ("+fmtDate(last.data)+") — "+last.justificativa);
+      }
+    });
+  }
+  lines.push("");
+  lines.push("## Indicadores de tendência");
+  const buckets = vazaoSemanal(proj.id, 4);
+  const last = buckets[buckets.length-1];
+  const vazaoRate = last.abertas>0 ? (last.resolvidas/last.abertas).toFixed(2) : (last.resolvidas>0?"alta":"—");
+  lines.push("- Vazão (última semana): "+vazaoRate+" (resolvidas ÷ abertas)");
+  lines.push("- Idade média das pendências vivas: "+idadeMedia(proj.id)+" dias");
+  lines.push("- Envelhecidas (2+ ciclos sem movimento): "+envelhecidas(proj.id));
+  lines.push("");
+  lines.push("## Pendências críticas abertas");
+  const criticas = pendenciasDoProjeto(proj.id).filter(isAberta).filter(p=>p.severidade==="critica");
+  if(!criticas.length){ lines.push("Nenhuma."); }
+  else criticas.forEach(p=>{
+    lines.push("- **"+p.displayId+"** — "+p.descricao+" · dono: "+(p.dono||"sem dono")+" · virada: "+(p.dataVirada?fmtDate(p.dataVirada):"—"));
+  });
+  lines.push("");
+  lines.push("## Escalonamentos ativos");
+  const esc = pendenciasDoProjeto(proj.id).filter(isAberta).filter(p=>escalonamentoDe(p).length>0);
+  if(!esc.length){ lines.push("Nenhum."); }
+  else esc.forEach(p=>{
+    const top = nivelMaisAlto(escalonamentoDe(p));
+    lines.push("- **"+p.displayId+"** → "+nivelLabel(proj, top.nivel)+" — "+escalonamentoDe(p).map(f=>f.desc).join(", "));
+  });
+  lines.push("");
+  lines.push("## Fechadas recentemente");
+  const fechadas = pendenciasDoProjeto(proj.id).filter(p=>p.status==="fechada").sort((a,b)=>b.fechamento.data.localeCompare(a.fechamento.data)).slice(0,8);
+  if(!fechadas.length){ lines.push("Nenhuma."); }
+  else fechadas.forEach(p=>{
+    lines.push("- "+p.displayId+" — "+p.descricao+" (fechada em "+fmtDate(p.fechamento.data)+")");
+  });
+  return lines.join("\n");
+}
+
+function reportAllProjects(){
+  const lines = [];
+  lines.push("# Relatório consolidado — todos os projetos");
+  lines.push("_Gerado em "+fmtDate(todayISO())+"_");
+  lines.push("");
+  const projs = activeProjects();
+  projs.forEach(proj=>{
+    const crit = criticasAbertas(proj.id);
+    const esc = escalonamentosAtivos(proj.id);
+    const msRisco = proj.milestones.filter(m=>m.status==="ativo" && folgaMilestone(m)<=3).length;
+    lines.push("## "+proj.nome);
+    lines.push("- Críticas abertas: "+crit+" · Escalonamentos ativos: "+esc+" · Milestones em risco: "+msRisco+" · Idade média: "+idadeMedia(proj.id)+"d");
+    lines.push("");
+  });
+  lines.push("---");
+  lines.push("");
+  projs.forEach(proj=>{
+    lines.push(reportForProject(proj));
+    lines.push("\n---\n");
+  });
+  return lines.join("\n");
+}
+
+function exportData(){
+  const blob = new Blob([JSON.stringify(state,null,2)], {type:"application/json"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href=url; a.download="fila-gestao-pendencias-backup.json";
+  document.body.appendChild(a); a.click(); a.remove();
+  try{ if(typeof URL.revokeObjectURL==="function") URL.revokeObjectURL(url); }catch(e){ /* ambiente sem suporte — ignora */ }
+  showToast("Backup exportado");
+}
+function importData(file){
+  const reader = new FileReader();
+  reader.onload = ()=>{
+    try{
+      const data = JSON.parse(reader.result);
+      if(!data.projects || !data.pendencias) throw new Error("formato inválido");
+      state = data;
+      persist();
+      showToast("Dados importados");
+    }catch(e){
+      alert("Arquivo inválido: "+e.message);
+    }
+  };
+  reader.readAsText(file);
+}
+
+/* =========================================================================
+   BOOT
+   ========================================================================= */
+document.getElementById("btn-new-project").onclick = openNovoProjetoModal;
+document.getElementById("btn-guia").onclick = openHelpDrawer;
+document.getElementById("help-close").onclick = closeHelpDrawer;
+document.getElementById("help-backdrop").onclick = closeHelpDrawer;
+document.getElementById("btn-export").onclick = exportData;
+document.getElementById("btn-import").onclick = ()=>document.getElementById("file-import").click();
+document.getElementById("file-import").onchange = (e)=>{ if(e.target.files[0]) importData(e.target.files[0]); e.target.value=""; };
+document.getElementById("nav-portfolio").onclick = ()=>{ state.activeView="portfolio"; persist(); };
+document.getElementById("nav-workload").onclick = ()=>{ state.activeView="workload"; persist(); };
+
+function maybeShowOnboarding(){
+  if(!state.currentUser){ setTimeout(openSetUserModal, 200); }
+  else if(!state.guiaVisto){ setTimeout(openHelpDrawer, 200); }
+}
+
+/* =========================================================================
+   LOGIN / LOGOUT — proteção simples de acesso no navegador (não é
+   autenticação de servidor: as credenciais ficam no próprio arquivo, então
+   qualquer pessoa com o código-fonte consegue lê-las. Serve para impedir
+   acesso casual, não para proteger dados sensíveis de verdade.)
+   ========================================================================= */
+const AUTH_KEY = "gp_auth_v1";
+const AUTH_USER = "COL";
+const AUTH_PASS = "123456";
+
+function isLoggedIn(){ return localStorage.getItem(AUTH_KEY)==="1"; }
+function showLoginScreen(){
+  document.getElementById("login-screen").classList.remove("hidden");
+  document.getElementById("login-pass").value="";
+  document.getElementById("login-error").classList.remove("show");
+  setTimeout(()=>{ const u=document.getElementById("login-user"); if(u) u.focus(); }, 50);
+}
+function hideLoginScreen(){
+  document.getElementById("login-screen").classList.add("hidden");
+}
+function doLogout(){
+  if(!confirm("Sair do sistema?")) return;
+  localStorage.removeItem(AUTH_KEY);
+  showLoginScreen();
+}
+
+document.getElementById("login-form").addEventListener("submit", (e)=>{
+  e.preventDefault();
+  const u = document.getElementById("login-user").value.trim();
+  const pw = document.getElementById("login-pass").value;
+  if(u===AUTH_USER && pw===AUTH_PASS){
+    localStorage.setItem(AUTH_KEY, "1");
+    hideLoginScreen();
+    maybeShowOnboarding();
+  } else {
+    document.getElementById("login-error").classList.add("show");
+  }
+});
+document.getElementById("btn-logout").onclick = doLogout;
+
+render();
+if(isLoggedIn()){ hideLoginScreen(); maybeShowOnboarding(); } else { showLoginScreen(); }
+
+})();
+
+</script>
+</body>
+</html>
