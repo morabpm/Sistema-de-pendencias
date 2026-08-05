@@ -608,48 +608,99 @@ table.data tr.row-click:hover{background:var(--surface-2);}
 ::-webkit-scrollbar-track{background:transparent;}
 
 /* =========================================================================
-   RELATÓRIO PARA PDF — estilo fixo (claro), independente do tema do app,
-   pensado para impressão/"Salvar como PDF" do navegador: cores sempre
-   legíveis no papel, cabeçalho de tabela repetido a cada página, e regras
-   de page-break para nunca cortar um cartão ou linha ao meio.
+   RELATÓRIO PARA PDF — estilo executivo (PMO/diretoria), independente do
+   tema do app, pensado para impressão/"Salvar como PDF" do navegador:
+   paleta institucional com sinalização RAG, cabeçalho de tabela repetido
+   a cada página, fluxo contínuo (sem quebra de página forçada entre
+   seções/projetos) e regras de page-break só para nunca cortar um cartão,
+   linha de tabela ou bloco de KPI ao meio.
    ========================================================================= */
 #print-report{display:none;}
 .rpt-doc{
-  --rc-ink:#1C1D22; --rc-dim:#43454E; --rc-muted:#63667A; --rc-muted2:#8C8F9E;
-  --rc-border:#E3DFD6; --rc-surface2:#F7F5F1; --rc-accent:#C4602A; --rc-accent-soft:rgba(196,96,42,.09);
-  --rc-critica:#B32029; --rc-critica-soft:rgba(179,32,41,.08);
-  --rc-alta:#8F5D14; --rc-alta-soft:rgba(143,93,20,.09);
-  --rc-media:#1F5697; --rc-media-soft:rgba(31,86,151,.08);
+  --rc-ink:#161A22; --rc-dim:#3D4250; --rc-muted:#63667A; --rc-muted2:#8C8F9E;
+  --rc-border:#E1DED6; --rc-border-strong:#CBC6B8; --rc-surface2:#F7F5F1; --rc-surface3:#EFECE3;
+  --rc-navy:#132A45; --rc-navy-2:#1D3D63; --rc-navy-soft:#EAF0F6;
+  --rc-accent:#C4602A; --rc-accent-2:#A84D1F; --rc-accent-soft:rgba(196,96,42,.10);
+  --rc-gold:#A9832F; --rc-gold-soft:rgba(169,131,47,.12);
+  --rc-critica:#B32029; --rc-critica-ink:#7A151C; --rc-critica-soft:rgba(179,32,41,.09);
+  --rc-alta:#93600D; --rc-alta-ink:#6E4709; --rc-alta-soft:rgba(184,127,20,.13);
+  --rc-media:#1F5697; --rc-media-ink:#163E6E; --rc-media-soft:rgba(31,86,151,.09);
   --rc-baixa:#5B6172; --rc-baixa-soft:rgba(91,97,114,.08);
-  --rc-ok:#15754B; --rc-ok-soft:rgba(21,117,75,.08);
+  --rc-ok:#166B45; --rc-ok-ink:#0F4F33; --rc-ok-soft:rgba(22,107,69,.09);
   font-family:'Inter',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-  color:var(--rc-ink); background:#fff; font-size:10.3pt; line-height:1.5;
+  color:var(--rc-ink); background:#fff; font-size:10.3pt; line-height:1.52;
+  -webkit-print-color-adjust:exact; print-color-adjust:exact; color-adjust:exact;
 }
 .rpt-doc .rpt-page{ padding:0; }
-.rpt-doc .rpt-page + .rpt-page{ page-break-before:always; }
-.rpt-header{ border-bottom:2.5px solid var(--rc-accent); padding-bottom:12px; margin-bottom:18px; }
+/* Fluxo contínuo: nenhuma quebra forçada entre páginas/seções/projetos —
+   o navegador pagina naturalmente; só protegemos blocos individuais. */
+.rpt-doc .rpt-page + .rpt-page{ page-break-before:auto; margin-top:0; }
+
+/* ---------- Capa executiva ---------- */
+.rpt-coverband{
+  background:linear-gradient(135deg,var(--rc-navy) 0%,var(--rc-navy-2) 65%,#2A4C74 100%);
+  color:#fff; border-radius:10px; padding:34px 32px 28px; margin-bottom:22px;
+  page-break-inside:avoid; position:relative; overflow:hidden;
+}
+.rpt-coverband::after{ content:""; position:absolute; right:-40px; top:-40px; width:180px; height:180px; border-radius:50%; background:rgba(255,255,255,.06); }
+.rpt-coverband::before{ content:""; position:absolute; right:30px; bottom:-60px; width:120px; height:120px; border-radius:50%; background:rgba(196,96,42,.20); }
+.rpt-coverband .rpt-eyebrow{ font-size:8.5pt; letter-spacing:.12em; text-transform:uppercase; color:#F0B98A; font-weight:700; margin-bottom:10px; position:relative; }
+.rpt-cover-title{ font-family:'Space Grotesk','Inter',sans-serif; font-size:25pt; margin:0 0 8px; color:#fff; position:relative; line-height:1.15; }
+.rpt-cover-sub{ font-size:10.5pt; color:#C9D5E3; margin-bottom:18px; position:relative; max-width:80%; }
+.rpt-cover-meta{ display:flex; flex-wrap:wrap; gap:6px 26px; font-size:8.8pt; color:#D8E1EC; border-top:1px solid rgba(255,255,255,.18); padding-top:12px; position:relative; }
+.rpt-cover-meta b{ color:#fff; font-weight:650; }
+.rpt-cover-tag{ display:inline-block; margin-top:14px; font-size:7.8pt; letter-spacing:.06em; text-transform:uppercase; color:#F0B98A; border:1px solid rgba(240,185,138,.5); border-radius:20px; padding:3px 11px; position:relative; }
+
+/* ---------- Cabeçalho de seção de projeto ---------- */
+.rpt-header{ border-bottom:2.5px solid var(--rc-accent); padding-bottom:12px; margin-bottom:16px; page-break-inside:avoid; page-break-after:avoid; display:flex; justify-content:space-between; align-items:flex-end; gap:14px; }
 .rpt-header .rpt-eyebrow{ font-size:8.5pt; letter-spacing:.09em; text-transform:uppercase; color:var(--rc-accent); font-weight:700; margin-bottom:4px; }
-.rpt-header h1{ font-family:'Space Grotesk','Inter',sans-serif; font-size:20pt; margin:0 0 6px; color:var(--rc-ink); }
+.rpt-header h1{ font-family:'Space Grotesk','Inter',sans-serif; font-size:18.5pt; margin:0 0 6px; color:var(--rc-ink); }
 .rpt-header .rpt-meta{ display:flex; flex-wrap:wrap; gap:4px 22px; font-size:9pt; color:var(--rc-dim); }
 .rpt-header .rpt-meta b{ color:var(--rc-ink); font-weight:650; }
-.rpt-cover-title{ font-family:'Space Grotesk','Inter',sans-serif; font-size:26pt; margin:60px 0 8px; color:var(--rc-ink); }
-.rpt-cover-sub{ font-size:11pt; color:var(--rc-muted); margin-bottom:40px; }
 
+/* ---------- Divisor entre projetos (substitui quebra de página forçada) ---------- */
+.rpt-project-divider{ display:flex; align-items:center; gap:12px; margin:26px 0 18px; page-break-inside:avoid; page-break-after:avoid; }
+.rpt-project-divider .ln{ flex:1; height:2px; background:linear-gradient(90deg,var(--rc-navy),var(--rc-border) 85%); }
+.rpt-project-divider .lbl{ font-family:'Space Grotesk','Inter',sans-serif; font-size:8.3pt; letter-spacing:.08em; text-transform:uppercase; color:var(--rc-navy); font-weight:700; white-space:nowrap; }
+
+/* ---------- RAG (Red/Amber/Green) ---------- */
+.rpt-rag-pill{ display:inline-flex; align-items:center; gap:6px; padding:4px 12px 4px 8px; border-radius:20px; font-size:8.6pt; font-weight:700; letter-spacing:.02em; white-space:nowrap; }
+.rpt-rag-pill .dot{ width:8px; height:8px; border-radius:50%; flex:none; }
+.rpt-rag-pill.critico{ background:var(--rc-critica-soft); color:var(--rc-critica-ink); }
+.rpt-rag-pill.critico .dot{ background:var(--rc-critica); }
+.rpt-rag-pill.atencao{ background:var(--rc-alta-soft); color:var(--rc-alta-ink); }
+.rpt-rag-pill.atencao .dot{ background:var(--rc-alta); }
+.rpt-rag-pill.saudavel{ background:var(--rc-ok-soft); color:var(--rc-ok-ink); }
+.rpt-rag-pill.saudavel .dot{ background:var(--rc-ok); }
+.rpt-rag-dot{ width:9px; height:9px; border-radius:50%; display:inline-block; }
+.rpt-rag-dot.critico{ background:var(--rc-critica); }
+.rpt-rag-dot.atencao{ background:var(--rc-alta); }
+.rpt-rag-dot.saudavel{ background:var(--rc-ok); }
+
+/* ---------- Sumário executivo ---------- */
+.rpt-exec-box{ background:var(--rc-navy-soft); border:1px solid #D3DEE9; border-left:4px solid var(--rc-navy); border-radius:8px; padding:14px 18px; margin-bottom:18px; page-break-inside:avoid; }
+.rpt-exec-box h3{ font-family:'Space Grotesk','Inter',sans-serif; font-size:10.8pt; margin:0 0 7px; color:var(--rc-navy); }
+.rpt-exec-box p{ margin:0; font-size:9.4pt; color:var(--rc-dim); line-height:1.6; }
+.rpt-exec-box p + p{ margin-top:6px; }
+
+/* ---------- Tira de KPIs ---------- */
 .rpt-kpis{ display:grid; grid-template-columns:repeat(4,1fr); gap:9px; margin-bottom:20px; }
-.rpt-kpi{ border:1px solid var(--rc-border); border-left:3px solid var(--rc-muted2); border-radius:7px; padding:9px 11px; page-break-inside:avoid; }
+.rpt-kpi{ border:1px solid var(--rc-border); border-left:4px solid var(--rc-muted2); border-radius:7px; padding:10px 12px; page-break-inside:avoid; background:#fff; }
 .rpt-kpi.warn{ border-left-color:var(--rc-alta); background:var(--rc-alta-soft); }
 .rpt-kpi.crit{ border-left-color:var(--rc-critica); background:var(--rc-critica-soft); }
 .rpt-kpi.ok{ border-left-color:var(--rc-ok); background:var(--rc-ok-soft); }
-.rpt-kpi .k{ font-size:7.8pt; text-transform:uppercase; letter-spacing:.05em; color:var(--rc-muted); display:block; margin-bottom:3px; }
-.rpt-kpi .v{ font-size:15pt; font-weight:700; font-family:'Space Grotesk','Inter',sans-serif; }
-.rpt-kpi .h{ font-size:7.8pt; color:var(--rc-muted2); margin-top:1px; }
+.rpt-kpi.hero{ border-left-color:var(--rc-navy); background:var(--rc-navy-soft); }
+.rpt-kpi .k{ font-size:7.6pt; text-transform:uppercase; letter-spacing:.05em; color:var(--rc-muted); display:block; margin-bottom:4px; font-weight:650; }
+.rpt-kpi .v{ font-size:16.5pt; font-weight:750; font-family:'Space Grotesk','Inter',sans-serif; color:var(--rc-ink); }
+.rpt-kpi .h{ font-size:7.6pt; color:var(--rc-muted2); margin-top:2px; }
 
+/* ---------- Seções ---------- */
 .rpt-section{ margin-bottom:18px; }
-.rpt-section h2{ font-family:'Space Grotesk','Inter',sans-serif; font-size:12.5pt; margin:0 0 9px; padding-bottom:5px; border-bottom:1px solid var(--rc-border); color:var(--rc-ink); page-break-after:avoid; }
-.rpt-section h2 .n{ color:var(--rc-accent); font-weight:800; margin-right:6px; }
-.rpt-empty{ font-size:9.5pt; color:var(--rc-muted2); font-style:italic; padding:4px 0; }
+.rpt-section h2{ font-family:'Space Grotesk','Inter',sans-serif; font-size:12.5pt; margin:0 0 10px; padding-bottom:6px; border-bottom:1.5px solid var(--rc-border-strong); color:var(--rc-navy); page-break-after:avoid; display:flex; align-items:center; }
+.rpt-section h2 .n{ display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px; border-radius:5px; background:var(--rc-navy); color:#fff; font-size:8.5pt; font-weight:800; margin-right:9px; flex:none; }
+.rpt-empty{ font-size:9.5pt; color:var(--rc-muted2); font-style:italic; padding:6px 0 2px; }
 
-.rpt-card{ border:1px solid var(--rc-border); border-radius:7px; padding:9px 12px; margin-bottom:7px; page-break-inside:avoid; }
+.rpt-card{ border:1px solid var(--rc-border); border-radius:7px; padding:10px 13px; margin-bottom:7px; page-break-inside:avoid; background:#fff; }
 .rpt-card .rc-top{ display:flex; justify-content:space-between; align-items:baseline; gap:10px; }
 .rpt-card .rc-name{ font-weight:650; font-size:9.8pt; }
 .rc-note{ font-size:8.7pt; color:var(--rc-muted); margin-top:3px; line-height:1.5; }
@@ -657,28 +708,82 @@ table.data tr.row-click:hover{background:var(--surface-2);}
 table.rpt-table{ width:100%; border-collapse:collapse; font-size:9pt; }
 table.rpt-table thead{ display:table-header-group; }
 table.rpt-table tr{ page-break-inside:avoid; }
-table.rpt-table th{ text-align:left; font-size:7.8pt; text-transform:uppercase; letter-spacing:.04em; color:var(--rc-muted); border-bottom:1.5px solid var(--rc-border); padding:5px 8px; background:var(--rc-surface2); }
+table.rpt-table th{ text-align:left; font-size:7.7pt; text-transform:uppercase; letter-spacing:.04em; color:#fff; border-bottom:1.5px solid var(--rc-navy); padding:6px 8px; background:var(--rc-navy); }
+table.rpt-table th:first-child{ border-top-left-radius:4px; }
+table.rpt-table th:last-child{ border-top-right-radius:4px; }
 table.rpt-table td{ padding:6px 8px; border-bottom:1px solid var(--rc-border); vertical-align:top; }
+table.rpt-table tbody tr:nth-child(even){ background:var(--rc-surface2); }
 table.rpt-table tr:last-child td{ border-bottom:1px solid var(--rc-border); }
 
-.rpt-badge{ display:inline-block; padding:1.5px 8px; border-radius:20px; font-size:7.8pt; font-weight:650; white-space:nowrap; }
-.rpt-badge.critica{ background:var(--rc-critica-soft); color:var(--rc-critica); }
-.rpt-badge.alta{ background:var(--rc-alta-soft); color:var(--rc-alta); }
-.rpt-badge.media{ background:var(--rc-media-soft); color:var(--rc-media); }
+.rpt-badge{ display:inline-block; padding:2px 9px; border-radius:20px; font-size:7.8pt; font-weight:700; white-space:nowrap; }
+.rpt-badge.critica{ background:var(--rc-critica-soft); color:var(--rc-critica-ink); }
+.rpt-badge.alta{ background:var(--rc-alta-soft); color:var(--rc-alta-ink); }
+.rpt-badge.media{ background:var(--rc-media-soft); color:var(--rc-media-ink); }
 .rpt-badge.baixa{ background:var(--rc-baixa-soft); color:var(--rc-baixa); }
-.rpt-badge.ok{ background:var(--rc-ok-soft); color:var(--rc-ok); }
+.rpt-badge.ok{ background:var(--rc-ok-soft); color:var(--rc-ok-ink); }
 .rpt-badge.neutral{ background:var(--rc-surface2); color:var(--rc-muted); border:1px solid var(--rc-border); }
 
-.rpt-bar-row{ display:flex; align-items:center; gap:9px; margin-bottom:6px; page-break-inside:avoid; }
+.rpt-bar-row{ display:flex; align-items:center; gap:9px; margin-bottom:7px; page-break-inside:avoid; }
 .rpt-bar-row .lbl{ width:150px; flex:none; font-size:8.7pt; color:var(--rc-dim); }
-.rpt-bar-row .track{ flex:1; height:8px; background:var(--rc-surface2); border-radius:5px; overflow:hidden; }
+.rpt-bar-row .track{ flex:1; height:9px; background:var(--rc-surface3); border-radius:5px; overflow:hidden; }
 .rpt-bar-row .fill{ height:100%; border-radius:5px; }
-.rpt-bar-row .pct{ width:52px; flex:none; text-align:right; font-size:8.7pt; color:var(--rc-muted); font-variant-numeric:tabular-nums; }
+.rpt-bar-row .pct{ width:60px; flex:none; text-align:right; font-size:8.7pt; color:var(--rc-muted); font-variant-numeric:tabular-nums; font-weight:650; }
 
-.rpt-footer-note{ margin-top:26px; padding-top:10px; border-top:1px solid var(--rc-border); font-size:7.8pt; color:var(--rc-muted2); }
+/* ---------- Heatmap de portfólio ---------- */
+.rpt-heat-wrap{ overflow:hidden; border-radius:8px; border:1px solid var(--rc-border-strong); margin-bottom:6px; page-break-inside:avoid; }
+table.rpt-heat{ width:100%; border-collapse:collapse; font-size:8.8pt; }
+table.rpt-heat th{ text-align:left; font-size:7.6pt; text-transform:uppercase; letter-spacing:.04em; color:#fff; background:var(--rc-navy); padding:7px 9px; }
+table.rpt-heat td{ padding:7px 9px; border-bottom:1px solid var(--rc-border); vertical-align:middle; }
+table.rpt-heat tbody tr:nth-child(even){ background:var(--rc-surface2); }
+table.rpt-heat tr{ page-break-inside:avoid; }
+.rpt-heat-cell{ display:inline-flex; align-items:center; justify-content:center; min-width:24px; padding:2px 7px; border-radius:5px; font-weight:700; font-size:8.4pt; }
+.rpt-heat-cell.z{ color:var(--rc-muted2); background:transparent; font-weight:500; }
+.rpt-heat-cell.crit{ background:var(--rc-critica-soft); color:var(--rc-critica-ink); }
+.rpt-heat-cell.warn{ background:var(--rc-alta-soft); color:var(--rc-alta-ink); }
+
+/* ---------- Ranking de riscos ---------- */
+.rpt-risk-item{ display:flex; gap:11px; align-items:flex-start; padding:8px 0; border-bottom:1px solid var(--rc-border); page-break-inside:avoid; }
+.rpt-risk-item:last-child{ border-bottom:none; }
+.rpt-risk-num{ flex:none; width:20px; height:20px; border-radius:50%; background:var(--rc-critica); color:#fff; font-size:8.5pt; font-weight:800; display:flex; align-items:center; justify-content:center; }
+.rpt-risk-item .rt{ font-size:9.3pt; font-weight:650; color:var(--rc-ink); }
+.rpt-risk-item .rm{ font-size:8.4pt; color:var(--rc-muted); margin-top:2px; }
+
+/* ---------- Armadilhas / health-check ---------- */
+.rpt-check-grid{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:4px; }
+.rpt-check{ border:1px solid var(--rc-border); border-left:4px solid var(--rc-ok); border-radius:7px; padding:8px 11px; page-break-inside:avoid; background:#fff; }
+.rpt-check.on{ border-left-color:var(--rc-critica); background:var(--rc-critica-soft); }
+.rpt-check .ct{ font-size:8.8pt; font-weight:700; color:var(--rc-ink); display:flex; align-items:center; gap:6px; }
+.rpt-check .ct .st{ font-size:7.4pt; text-transform:uppercase; letter-spacing:.04em; font-weight:800; padding:1px 7px; border-radius:20px; }
+.rpt-check.on .ct .st{ background:var(--rc-critica); color:#fff; }
+.rpt-check:not(.on) .ct .st{ background:var(--rc-ok); color:#fff; }
+.rpt-check .cd{ font-size:8.2pt; color:var(--rc-muted); margin-top:4px; line-height:1.5; }
+
+/* ---------- Governança / contatos de escalonamento ---------- */
+.rpt-gov-grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:6px; }
+.rpt-gov-item{ border:1px solid var(--rc-border); border-radius:7px; padding:8px 10px; page-break-inside:avoid; background:var(--rc-surface2); }
+.rpt-gov-item .gl{ font-size:7.4pt; text-transform:uppercase; letter-spacing:.05em; color:var(--rc-muted); font-weight:700; margin-bottom:3px; }
+.rpt-gov-item .gv{ font-size:8.9pt; color:var(--rc-ink); font-weight:650; }
+.rpt-gov-item.missing{ background:var(--rc-critica-soft); border-color:rgba(179,32,41,.25); }
+.rpt-gov-item.missing .gv{ color:var(--rc-critica-ink); }
+
+/* ---------- Vazão semanal (mini gráfico de barras) ---------- */
+.rpt-trend{ display:flex; align-items:flex-end; gap:10px; height:78px; margin:6px 0 4px; page-break-inside:avoid; }
+.rpt-trend .col{ flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%; gap:3px; }
+.rpt-trend .col .bars{ display:flex; align-items:flex-end; gap:2px; height:56px; }
+.rpt-trend .col .bar{ width:9px; border-radius:2px 2px 0 0; }
+.rpt-trend .col .bar.abertas{ background:var(--rc-critica); opacity:.75; }
+.rpt-trend .col .bar.resolvidas{ background:var(--rc-ok); }
+.rpt-trend .col .wk{ font-size:7.2pt; color:var(--rc-muted2); }
+.rpt-trend-legend{ display:flex; gap:16px; font-size:7.8pt; color:var(--rc-muted); margin-bottom:8px; }
+.rpt-trend-legend span{ display:inline-flex; align-items:center; gap:5px; }
+.rpt-trend-legend i{ width:9px; height:9px; border-radius:2px; display:inline-block; }
+.rpt-trend-legend i.abertas{ background:var(--rc-critica); opacity:.75; }
+.rpt-trend-legend i.resolvidas{ background:var(--rc-ok); }
+
+.rpt-footer-note{ margin-top:26px; padding-top:10px; border-top:1px solid var(--rc-border); font-size:7.8pt; color:var(--rc-muted2); display:flex; justify-content:space-between; }
 
 @media print{
-  html, body{ background:#fff !important; }
+  html, body{ background:#fff !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
   #app, #help-drawer, #help-backdrop, #login-screen, #toast, .modal-center{ display:none !important; }
   #print-report{ display:block !important; }
   @page{ size:A4; margin:15mm 13mm 16mm; }
@@ -1079,8 +1184,12 @@ function nivelMaisAlto(flags){
 function nivelLabel(proj, nivel){
   if(!proj) return nivel;
   const found = NIVEIS_CONTATO.find(n=>n.nivel===nivel);
-  if(found && proj[found.campo]) return nivel+" ("+proj[found.campo]+")";
-  return nivel;
+  const contato = found && proj[found.campo];
+  if(!contato) return nivel;
+  // Evita parênteses duplicados quando o próprio contato já traz o cargo entre parênteses
+  // (ex.: "Roberto Simões (Diretor Financeiro)").
+  const nome = /\(/.test(contato) ? contato.split("(")[0].trim() : contato;
+  return nivel+" ("+nome+")";
 }
 
 // Prazo de resposta por nível (E6): a régua já sobe o item e carimba
@@ -3425,6 +3534,71 @@ function nivelBadgeClass(nivel){
   return "neutral";
 }
 
+/* ---------------------------------------------------------------------
+   RELATÓRIOS EXECUTIVOS — leitura de saúde do projeto (RAG) e agregações
+   de portfólio usadas tanto no relatório consolidado quanto no individual.
+--------------------------------------------------------------------- */
+function ragProjeto(proj){
+  const crit = criticasAbertas(proj.id);
+  const esc = escalonamentosAtivos(proj.id);
+  const msRisco = proj.milestones.filter(m=>m.status==="ativo" && folgaMilestone(m)<=0).length;
+  const env = envelhecidas(proj.id);
+  const idade = idadeMedia(proj.id);
+  const msAtencao = proj.milestones.filter(m=>m.status==="ativo" && folgaMilestone(m)>0 && folgaMilestone(m)<=7).length;
+  if(crit>0 || esc>0 || msRisco>0){
+    return {level:"critico", label:"Crítico", desc:"Há pendência crítica, escalonamento ativo ou milestone sem folga."};
+  }
+  if(env>0 || idade>10 || msAtencao>0){
+    return {level:"atencao", label:"Atenção", desc:"Sinais de desgaste: pendências envelhecidas, idade média alta ou milestone perdendo folga."};
+  }
+  return {level:"saudavel", label:"Saudável", desc:"Sem críticas abertas, sem escalonamento ativo e milestones dentro do prazo."};
+}
+
+function portfolioTotais(projs){
+  const t = {criticas:0, escalonamentos:0, msRisco:0, envelhecidas:0, abertas:0, idadeSoma:0, idadeN:0, rag:{critico:0, atencao:0, saudavel:0}};
+  projs.forEach(proj=>{
+    t.criticas += criticasAbertas(proj.id);
+    t.escalonamentos += escalonamentosAtivos(proj.id);
+    t.msRisco += proj.milestones.filter(m=>m.status==="ativo" && folgaMilestone(m)<=3).length;
+    t.envelhecidas += envelhecidas(proj.id);
+    t.abertas += pendenciasDoProjeto(proj.id).filter(isAberta).filter(p=>p.status!=="triagem").length;
+    const idade = idadeMedia(proj.id);
+    if(idade>0){ t.idadeSoma += idade; t.idadeN++; }
+    t.rag[ragProjeto(proj).level]++;
+  });
+  t.idadeMedia = t.idadeN ? Math.round(t.idadeSoma/t.idadeN) : 0;
+  return t;
+}
+
+function topRiscosPortfolio(projs, limit){
+  limit = limit||6;
+  const itens = [];
+  projs.forEach(proj=>{
+    pendenciasDoProjeto(proj.id).filter(isAberta).filter(p=>p.severidade==="critica").forEach(p=>{
+      const dias = daysBetween(p.dataAbertura, todayISO());
+      const flags = escalonamentoDe(p);
+      itens.push({proj, p, dias, escalado: flags.length>0, nivel: flags.length ? nivelLabel(proj, nivelMaisAlto(flags).nivel) : null});
+    });
+  });
+  itens.sort((a,b)=> b.dias - a.dias);
+  return itens.slice(0, limit);
+}
+
+function armadilhasDoProjeto(proj){
+  const lixo = armadilhaDepositoLixo(proj.id);
+  const backlog = armadilhaConfundeBacklog(proj.id);
+  const filaCritica = armadilhaFilaCriticaLonga(proj.id);
+  const autoridade = armadilhaGestorSemAutoridade(proj);
+  const vazaoBaixa = vazaoBaixaSustentada(proj.id, 3);
+  return [
+    {ativo: lixo.ativo, titulo:"Fila virando depósito de baixa severidade", desc: lixo.count+" de "+lixo.total+" pendências abertas são baixa severidade — sinal de itens capturados e nunca tratados."},
+    {ativo: backlog.ativo, titulo:"Fila confundida com backlog", desc: backlog.count+" de "+backlog.total+" pendências abertas sem milestone vinculado — sem ligação com um compromisso real."},
+    {ativo: filaCritica.ativo, titulo:"Fila crítica longa demais", desc: filaCritica.count+" críticas abertas (limite "+filaCritica.limite+") — quando tudo é crítico, nada é."},
+    {ativo: autoridade.ativo, titulo:"Régua de escalonamento sem destinatário", desc: autoridade.ativo ? ("Sem contato cadastrado para: "+autoridade.faltando.join(", ")+".") : "Todos os níveis de escalonamento têm um responsável nomeado."},
+    {ativo: vazaoBaixa.ativo, titulo:"Vazão abaixo de 1 sustentada", desc: vazaoBaixa.ativo ? ("Há "+vazaoBaixa.semanas+" semanas seguidas resolvendo menos do que abre.") : "Vazão recente não mostra sequência de semanas negativas."},
+  ];
+}
+
 function printReport(html, suggestedTitle){
   const container = document.getElementById("print-report");
   container.className = "rpt-doc";
@@ -3446,16 +3620,28 @@ function reportForProjectHTML(proj){
   const last = buckets[buckets.length-1];
   const vazaoNum = last.abertas>0 ? (last.resolvidas/last.abertas) : (last.resolvidas>0?2:1);
   const vazaoRate = last.abertas>0 ? vazaoNum.toFixed(2) : (last.resolvidas>0?"alta":"—");
+  const rag = ragProjeto(proj);
+  const armadilhas = armadilhasDoProjeto(proj);
+  const armadilhasAtivas = armadilhas.filter(a=>a.ativo).length;
 
   let html = `<section class="rpt-page">`;
   html += `<div class="rpt-header">
-      <div class="rpt-eyebrow">Relatório de status · ${escapeHtml(proj.sigla)}</div>
-      <h1>${escapeHtml(proj.nome)}</h1>
-      <div class="rpt-meta">
-        <span>Gerado em <b>${fmtDate(todayISO())}</b></span>
-        <span>Patrocinador: <b>${escapeHtml(proj.patrocinador||"—")}</b></span>
-        <span>Gestor: <b>${escapeHtml(proj.gestor||"—")}</b></span>
+      <div>
+        <div class="rpt-eyebrow">Relatório de status · ${escapeHtml(proj.sigla)}</div>
+        <h1>${escapeHtml(proj.nome)}</h1>
+        <div class="rpt-meta">
+          <span>Gerado em <b>${fmtDate(todayISO())}</b></span>
+          <span>Patrocinador: <b>${escapeHtml(proj.patrocinador||"—")}</b></span>
+          <span>Gestor: <b>${escapeHtml(proj.gestor||"—")}</b></span>
+        </div>
       </div>
+      <div class="rpt-rag-pill ${rag.level}"><span class="dot"></span>${rag.label}</div>
+    </div>`;
+
+  html += `<div class="rpt-exec-box">
+      <h3>Leitura executiva</h3>
+      <p><strong>Status geral: ${rag.label}.</strong> ${rag.desc}</p>
+      <p>${armadilhasAtivas===0 ? "Nenhuma armadilha de condução da fila ativa no momento." : (armadilhasAtivas+" de "+armadilhas.length+" armadilhas de condução da fila ativas — ver seção de vigilância abaixo.")}</p>
     </div>`;
 
   html += `<div class="rpt-kpis">
@@ -3466,6 +3652,40 @@ function reportForProjectHTML(proj){
       <div class="rpt-kpi ${escCount>0?'crit':''}"><span class="k">Escalonamentos ativos</span><span class="v">${escCount}</span><span class="h">gatilho já disparado</span></div>
       <div class="rpt-kpi ${msRisco>0?'warn':''}"><span class="k">Milestones em risco</span><span class="v">${msRisco}</span><span class="h">folga ≤ 3 dias</span></div>
     </div>`;
+
+  if(proj.dentro || proj.fora || proj.premissas){
+    html += `<div class="rpt-section"><h2><span class="n">M</span>Moldura do projeto</h2>
+      <div class="rpt-card"><div class="rc-name">Dentro do escopo</div><div class="rc-note">${escapeHtml(proj.dentro||"—")}</div></div>
+      <div class="rpt-card"><div class="rc-name">Fora do escopo</div><div class="rc-note">${escapeHtml(proj.fora||"—")}</div></div>
+      <div class="rpt-card"><div class="rc-name">Premissas do prazo</div><div class="rc-note">${escapeHtml(proj.premissas||"—")}</div></div>
+    </div>`;
+  }
+
+  html += `<div class="rpt-section"><h2><span class="n">G</span>Governança — régua de escalonamento</h2>
+    <div class="rpt-gov-grid">`;
+  NIVEIS_CONTATO.forEach(n=>{
+    const v = (proj[n.campo]||"").trim();
+    html += `<div class="rpt-gov-item ${v?"":"missing"}"><div class="gl">${escapeHtml(n.nivel)}</div><div class="gv">${v?escapeHtml(v):"Sem contato definido"}</div></div>`;
+  });
+  html += `</div></div>`;
+
+  html += `<div class="rpt-section"><h2><span class="n">V</span>Vigilância — armadilhas de condução da fila</h2>
+    <div class="rpt-check-grid">`;
+  armadilhas.forEach(a=>{
+    html += `<div class="rpt-check ${a.ativo?"on":""}"><div class="ct">${escapeHtml(a.titulo)}<span class="st">${a.ativo?"Ativa":"Sob controle"}</span></div><div class="cd">${escapeHtml(a.desc)}</div></div>`;
+  });
+  html += `</div></div>`;
+
+  html += `<div class="rpt-section"><h2><span class="n">T</span>Vazão semanal — abertas × resolvidas (4 semanas)</h2>
+    <div class="rpt-trend-legend"><span><i class="abertas"></i>Abertas</span><span><i class="resolvidas"></i>Resolvidas</span></div>
+    <div class="rpt-trend">`;
+  const maxV = Math.max(1, ...buckets.map(b=>Math.max(b.abertas,b.resolvidas)));
+  buckets.forEach(b=>{
+    const ha = Math.round((b.abertas/maxV)*56), hr = Math.round((b.resolvidas/maxV)*56);
+    const wkLbl = String(b.start.getDate()).padStart(2,"0")+"/"+String(b.start.getMonth()+1).padStart(2,"0");
+    html += `<div class="col"><div class="bars"><div class="bar abertas" style="height:${Math.max(ha,2)}px;" title="Abertas: ${b.abertas}"></div><div class="bar resolvidas" style="height:${Math.max(hr,2)}px;" title="Resolvidas: ${b.resolvidas}"></div></div><div class="wk">${wkLbl}</div></div>`;
+  });
+  html += `</div></div>`;
 
   html += `<div class="rpt-section"><h2><span class="n">01</span>Moldura — Milestones</h2>`;
   if(!proj.milestones.length){
@@ -3540,32 +3760,92 @@ function reportForProjectHTML(proj){
   }
   html += `</div>`;
 
-  html += `<div class="rpt-footer-note">Gerado por Fila — Gestão de Pendências em Projetos de TI · ${fmtDate(todayISO())}</div>`;
+  html += `<div class="rpt-footer-note"><span>Gerado por Fila — Gestão de Pendências em Projetos de TI · ${fmtDate(todayISO())}</span><span>${escapeHtml(proj.sigla)}</span></div>`;
   html += `</section>`;
   return html;
 }
 
 function reportAllProjectsHTML(){
   const projs = activeProjects();
+  const tot = portfolioTotais(projs);
+  const riscos = topRiscosPortfolio(projs, 6);
+
   let html = `<section class="rpt-page">`;
-  html += `<div class="rpt-eyebrow">Fila — Gestão de Pendências</div>`;
-  html += `<h1 class="rpt-cover-title">Relatório consolidado</h1>`;
-  html += `<div class="rpt-cover-sub">Todos os projetos ativos · gerado em ${fmtDate(todayISO())}</div>`;
+  html += `<div class="rpt-coverband">
+      <div class="rpt-eyebrow">Fila — Gestão de Pendências entre Projetos</div>
+      <h1 class="rpt-cover-title">Relatório consolidado de portfólio</h1>
+      <div class="rpt-cover-sub">Visão executiva de todos os projetos ativos, para orientar decisão e alocação de atenção da diretoria.</div>
+      <div class="rpt-cover-meta">
+        <span>Gerado em <b>${fmtDate(todayISO())}</b></span>
+        <span>Projetos ativos: <b>${projs.length}</b></span>
+        <span>Preparado por: <b>${escapeHtml(state.currentUser||"PMO")}</b></span>
+      </div>
+      <div class="rpt-cover-tag">Uso interno · Diretoria</div>
+    </div>`;
+
+  html += `<div class="rpt-exec-box">
+      <h3>Sumário executivo</h3>
+      <p>Do portfólio ativo, <strong>${tot.rag.critico} projeto${tot.rag.critico===1?"":"s"} em status crítico</strong>, ${tot.rag.atencao} em atenção e ${tot.rag.saudavel} saudável${tot.rag.saudavel===1?"":"s"}. Há ${tot.criticas} pendência${tot.criticas===1?"":"s"} crítica${tot.criticas===1?"":"s"} aberta${tot.criticas===1?"":"s"} e ${tot.escalonamentos} escalonamento${tot.escalonamentos===1?"":"s"} ativo${tot.escalonamentos===1?"":"s"} no portfólio.</p>
+      <p>${tot.msRisco>0 ? (tot.msRisco+" milestone(s) com folga de até 3 dias — risco imediato de data.") : "Nenhum milestone com folga crítica no momento."} Idade média das pendências abertas: ${tot.idadeMedia} dia(s).</p>
+    </div>`;
+
+  html += `<div class="rpt-kpis">
+      <div class="rpt-kpi hero"><span class="k">Projetos ativos</span><span class="v">${projs.length}</span><span class="h">em acompanhamento</span></div>
+      <div class="rpt-kpi ${tot.criticas>0?'crit':'ok'}"><span class="k">Críticas abertas</span><span class="v">${tot.criticas}</span><span class="h">no portfólio</span></div>
+      <div class="rpt-kpi ${tot.escalonamentos>0?'crit':'ok'}"><span class="k">Escalonamentos ativos</span><span class="v">${tot.escalonamentos}</span><span class="h">gatilho disparado</span></div>
+      <div class="rpt-kpi ${tot.msRisco>0?'warn':'ok'}"><span class="k">Milestones em risco</span><span class="v">${tot.msRisco}</span><span class="h">folga ≤ 3 dias</span></div>
+    </div>`;
+
+  html += `<div class="rpt-section"><h2><span class="n">01</span>Status por projeto</h2>`;
   if(!projs.length){
     html += `<div class="rpt-empty">Nenhum projeto ativo.</div>`;
   } else {
-    html += `<table class="rpt-table"><thead><tr><th>Projeto</th><th>Críticas</th><th>Escalonamentos</th><th>Milestones em risco</th><th>Idade média</th></tr></thead><tbody>`;
+    html += `<div class="rpt-heat-wrap"><table class="rpt-heat"><thead><tr><th>Projeto</th><th>Status</th><th>Críticas</th><th>Escalonamentos</th><th>Milestones em risco</th><th>Idade média</th><th>Vazão (últ. semana)</th></tr></thead><tbody>`;
     projs.forEach(proj=>{
       const crit = criticasAbertas(proj.id);
       const esc = escalonamentosAtivos(proj.id);
       const msRisco = proj.milestones.filter(m=>m.status==="ativo" && folgaMilestone(m)<=3).length;
-      html += `<tr><td><strong>${escapeHtml(proj.nome)}</strong></td><td>${crit>0?`<span class="rpt-badge critica">${crit}</span>`:crit}</td><td>${esc>0?`<span class="rpt-badge alta">${esc}</span>`:esc}</td><td>${msRisco>0?`<span class="rpt-badge alta">${msRisco}</span>`:msRisco}</td><td>${idadeMedia(proj.id)}d</td></tr>`;
+      const rag = ragProjeto(proj);
+      const buckets = vazaoSemanal(proj.id, 1);
+      const last = buckets[buckets.length-1];
+      const vazaoTxt = last.abertas>0 ? (last.resolvidas/last.abertas).toFixed(2) : (last.resolvidas>0?"alta":"—");
+      html += `<tr>
+        <td><strong>${escapeHtml(proj.nome)}</strong><div class="rc-note" style="margin-top:1px;">${escapeHtml(proj.sigla)}</div></td>
+        <td><span class="rpt-rag-pill ${rag.level}"><span class="dot"></span>${rag.label}</span></td>
+        <td>${crit>0?`<span class="rpt-heat-cell crit">${crit}</span>`:`<span class="rpt-heat-cell z">0</span>`}</td>
+        <td>${esc>0?`<span class="rpt-heat-cell crit">${esc}</span>`:`<span class="rpt-heat-cell z">0</span>`}</td>
+        <td>${msRisco>0?`<span class="rpt-heat-cell warn">${msRisco}</span>`:`<span class="rpt-heat-cell z">0</span>`}</td>
+        <td>${idadeMedia(proj.id)}d</td>
+        <td>${vazaoTxt}</td>
+      </tr>`;
     });
-    html += `</tbody></table>`;
+    html += `</tbody></table></div>`;
   }
-  html += `<div class="rpt-footer-note">Detalhamento por projeto nas páginas seguintes.</div>`;
+  html += `</div>`;
+
+  html += `<div class="rpt-section"><h2><span class="n">02</span>Riscos que exigem atenção da diretoria</h2>`;
+  if(!riscos.length){
+    html += `<div class="rpt-empty">Nenhuma pendência crítica aberta no portfólio no momento.</div>`;
+  } else {
+    riscos.forEach((r,i)=>{
+      html += `<div class="rpt-risk-item">
+          <div class="rpt-risk-num">${i+1}</div>
+          <div style="flex:1;">
+            <div class="rt">${escapeHtml(r.p.descricao)}</div>
+            <div class="rm">${escapeHtml(r.proj.sigla)} · ${escapeHtml(r.p.displayId)} · aberta há ${r.dias}d · dono: ${escapeHtml(r.p.dono||"sem dono")}${r.escalado?(" · escalada: "+escapeHtml(r.nivel)):""}</div>
+          </div>
+        </div>`;
+    });
+  }
+  html += `</div>`;
+
+  html += `<div class="rpt-footer-note"><span>Detalhamento por projeto a seguir — ${projs.length} relatório(s) individual(is).</span><span>${fmtDate(todayISO())}</span></div>`;
   html += `</section>`;
-  projs.forEach(proj=>{ html += reportForProjectHTML(proj); });
+
+  projs.forEach((proj,i)=>{
+    html += `<div class="rpt-project-divider"><div class="lbl">Detalhamento · ${escapeHtml(proj.sigla)}</div><div class="ln"></div></div>`;
+    html += reportForProjectHTML(proj);
+  });
   return html;
 }
 
