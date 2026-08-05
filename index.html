@@ -607,6 +607,83 @@ table.data tr.row-click:hover{background:var(--surface-2);}
 ::-webkit-scrollbar-thumb:hover{background:var(--muted-2);}
 ::-webkit-scrollbar-track{background:transparent;}
 
+/* =========================================================================
+   RELATÓRIO PARA PDF — estilo fixo (claro), independente do tema do app,
+   pensado para impressão/"Salvar como PDF" do navegador: cores sempre
+   legíveis no papel, cabeçalho de tabela repetido a cada página, e regras
+   de page-break para nunca cortar um cartão ou linha ao meio.
+   ========================================================================= */
+#print-report{display:none;}
+.rpt-doc{
+  --rc-ink:#1C1D22; --rc-dim:#43454E; --rc-muted:#63667A; --rc-muted2:#8C8F9E;
+  --rc-border:#E3DFD6; --rc-surface2:#F7F5F1; --rc-accent:#C4602A; --rc-accent-soft:rgba(196,96,42,.09);
+  --rc-critica:#B32029; --rc-critica-soft:rgba(179,32,41,.08);
+  --rc-alta:#8F5D14; --rc-alta-soft:rgba(143,93,20,.09);
+  --rc-media:#1F5697; --rc-media-soft:rgba(31,86,151,.08);
+  --rc-baixa:#5B6172; --rc-baixa-soft:rgba(91,97,114,.08);
+  --rc-ok:#15754B; --rc-ok-soft:rgba(21,117,75,.08);
+  font-family:'Inter',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  color:var(--rc-ink); background:#fff; font-size:10.3pt; line-height:1.5;
+}
+.rpt-doc .rpt-page{ padding:0; }
+.rpt-doc .rpt-page + .rpt-page{ page-break-before:always; }
+.rpt-header{ border-bottom:2.5px solid var(--rc-accent); padding-bottom:12px; margin-bottom:18px; }
+.rpt-header .rpt-eyebrow{ font-size:8.5pt; letter-spacing:.09em; text-transform:uppercase; color:var(--rc-accent); font-weight:700; margin-bottom:4px; }
+.rpt-header h1{ font-family:'Space Grotesk','Inter',sans-serif; font-size:20pt; margin:0 0 6px; color:var(--rc-ink); }
+.rpt-header .rpt-meta{ display:flex; flex-wrap:wrap; gap:4px 22px; font-size:9pt; color:var(--rc-dim); }
+.rpt-header .rpt-meta b{ color:var(--rc-ink); font-weight:650; }
+.rpt-cover-title{ font-family:'Space Grotesk','Inter',sans-serif; font-size:26pt; margin:60px 0 8px; color:var(--rc-ink); }
+.rpt-cover-sub{ font-size:11pt; color:var(--rc-muted); margin-bottom:40px; }
+
+.rpt-kpis{ display:grid; grid-template-columns:repeat(4,1fr); gap:9px; margin-bottom:20px; }
+.rpt-kpi{ border:1px solid var(--rc-border); border-left:3px solid var(--rc-muted2); border-radius:7px; padding:9px 11px; page-break-inside:avoid; }
+.rpt-kpi.warn{ border-left-color:var(--rc-alta); background:var(--rc-alta-soft); }
+.rpt-kpi.crit{ border-left-color:var(--rc-critica); background:var(--rc-critica-soft); }
+.rpt-kpi.ok{ border-left-color:var(--rc-ok); background:var(--rc-ok-soft); }
+.rpt-kpi .k{ font-size:7.8pt; text-transform:uppercase; letter-spacing:.05em; color:var(--rc-muted); display:block; margin-bottom:3px; }
+.rpt-kpi .v{ font-size:15pt; font-weight:700; font-family:'Space Grotesk','Inter',sans-serif; }
+.rpt-kpi .h{ font-size:7.8pt; color:var(--rc-muted2); margin-top:1px; }
+
+.rpt-section{ margin-bottom:18px; }
+.rpt-section h2{ font-family:'Space Grotesk','Inter',sans-serif; font-size:12.5pt; margin:0 0 9px; padding-bottom:5px; border-bottom:1px solid var(--rc-border); color:var(--rc-ink); page-break-after:avoid; }
+.rpt-section h2 .n{ color:var(--rc-accent); font-weight:800; margin-right:6px; }
+.rpt-empty{ font-size:9.5pt; color:var(--rc-muted2); font-style:italic; padding:4px 0; }
+
+.rpt-card{ border:1px solid var(--rc-border); border-radius:7px; padding:9px 12px; margin-bottom:7px; page-break-inside:avoid; }
+.rpt-card .rc-top{ display:flex; justify-content:space-between; align-items:baseline; gap:10px; }
+.rpt-card .rc-name{ font-weight:650; font-size:9.8pt; }
+.rc-note{ font-size:8.7pt; color:var(--rc-muted); margin-top:3px; line-height:1.5; }
+
+table.rpt-table{ width:100%; border-collapse:collapse; font-size:9pt; }
+table.rpt-table thead{ display:table-header-group; }
+table.rpt-table tr{ page-break-inside:avoid; }
+table.rpt-table th{ text-align:left; font-size:7.8pt; text-transform:uppercase; letter-spacing:.04em; color:var(--rc-muted); border-bottom:1.5px solid var(--rc-border); padding:5px 8px; background:var(--rc-surface2); }
+table.rpt-table td{ padding:6px 8px; border-bottom:1px solid var(--rc-border); vertical-align:top; }
+table.rpt-table tr:last-child td{ border-bottom:1px solid var(--rc-border); }
+
+.rpt-badge{ display:inline-block; padding:1.5px 8px; border-radius:20px; font-size:7.8pt; font-weight:650; white-space:nowrap; }
+.rpt-badge.critica{ background:var(--rc-critica-soft); color:var(--rc-critica); }
+.rpt-badge.alta{ background:var(--rc-alta-soft); color:var(--rc-alta); }
+.rpt-badge.media{ background:var(--rc-media-soft); color:var(--rc-media); }
+.rpt-badge.baixa{ background:var(--rc-baixa-soft); color:var(--rc-baixa); }
+.rpt-badge.ok{ background:var(--rc-ok-soft); color:var(--rc-ok); }
+.rpt-badge.neutral{ background:var(--rc-surface2); color:var(--rc-muted); border:1px solid var(--rc-border); }
+
+.rpt-bar-row{ display:flex; align-items:center; gap:9px; margin-bottom:6px; page-break-inside:avoid; }
+.rpt-bar-row .lbl{ width:150px; flex:none; font-size:8.7pt; color:var(--rc-dim); }
+.rpt-bar-row .track{ flex:1; height:8px; background:var(--rc-surface2); border-radius:5px; overflow:hidden; }
+.rpt-bar-row .fill{ height:100%; border-radius:5px; }
+.rpt-bar-row .pct{ width:52px; flex:none; text-align:right; font-size:8.7pt; color:var(--rc-muted); font-variant-numeric:tabular-nums; }
+
+.rpt-footer-note{ margin-top:26px; padding-top:10px; border-top:1px solid var(--rc-border); font-size:7.8pt; color:var(--rc-muted2); }
+
+@media print{
+  html, body{ background:#fff !important; }
+  #app, #help-drawer, #help-backdrop, #login-screen, #toast, .modal-center{ display:none !important; }
+  #print-report{ display:block !important; }
+  @page{ size:A4; margin:15mm 13mm 16mm; }
+}
+
 </style>
 </head>
 <body>
@@ -685,6 +762,8 @@ table.data tr.row-click:hover{background:var(--surface-2);}
   </div>
   <div class="hd-body" id="help-body"></div>
 </aside>
+
+<div id="print-report"></div>
 
 <input type="file" id="file-import" accept="application/json" style="display:none;">
 
@@ -945,6 +1024,32 @@ function armadilhaGestorSemAutoridade(proj){
   return {ativo: faltando.length>0, faltando};
 }
 
+// "Implantação em 30 dias": o método descreve uma sequência mínima pra sair
+// do cronograma detalhado, mas nada no sistema acompanhava isso — o projeto
+// novo só ganhava o modal de "quem está usando". Leitura só, sem checkbox
+// manual: cada fase é inferida do que já está cadastrado, pra não criar mais
+// um campo obrigatório.
+function implantacaoStatus(proj){
+  const criado = (proj.criadoEm||nowISO()).slice(0,10);
+  const dias = daysBetween(criado, todayISO());
+  const pends = pendenciasDoProjeto(proj.id);
+  const fase1 = !!(proj.dentro && proj.dentro.trim()) && proj.milestones.length>0;
+  const fase2 = pends.length>0;
+  const fase3 = pends.some(p=>["atribuindo","ativa","fechada"].includes(p.status));
+  const fase4 = !!(proj.patrocinador||"").trim()
+    && NIVEIS_CONTATO.some(n=>n.campo!=="patrocinador" && (proj[n.campo]||"").trim())
+    && proj.milestones.some(m=>(m.decisoes||[]).length>0);
+  return {
+    dias,
+    fases: [
+      {n:1, titulo:"Fechar a moldura",  janela:"Dias 1–5",   desc:"Abrangência escrita, milestones com critério de aceite e responsáveis nomeados.", done:fase1},
+      {n:2, titulo:"Montar a fila",     janela:"Dias 6–10",  desc:"Registro único criado, com as primeiras pendências capturadas.", done:fase2},
+      {n:3, titulo:"Rodar a cadência",  janela:"Dias 11–20", desc:"Pendências avançando por triagem, qualificação e atribuição — os ritos em movimento.", done:fase3},
+      {n:4, titulo:"Formalizar",        janela:"Dias 21–30", desc:"Patrocinador e contatos de escalonamento cadastrados; primeiro checkpoint de milestone realizado.", done:fase4},
+    ],
+  };
+}
+
 function escalonamentoDe(p){
   if(!isAberta(p) || p.status==="triagem") return [];
   const proj = getProject(p.projectId);
@@ -976,6 +1081,28 @@ function nivelLabel(proj, nivel){
   const found = NIVEIS_CONTATO.find(n=>n.nivel===nivel);
   if(found && proj[found.campo]) return nivel+" ("+proj[found.campo]+")";
   return nivel;
+}
+
+// Prazo de resposta por nível (E6): a régua já sobe o item e carimba
+// escaladoDesde, mas nunca comparava isso ao SLA do nível pra dizer se o
+// prazo de resposta estourou. Sem isso, "responder em 24h" era só um texto.
+function slaHorasDe(top){
+  if(!top || !top.sla) return null;
+  const m = /(\d+)/.exec(top.sla);
+  return m ? parseInt(m[1],10) : null;
+}
+function slaAtrasoHoras(p, top){
+  if(!p.escaladoDesde) return null;
+  const horas = slaHorasDe(top);
+  if(horas==null) return null;
+  const decorridas = (Date.now() - new Date(p.escaladoDesde).getTime())/3600000;
+  if(decorridas <= horas) return null;
+  return Math.floor(decorridas - horas);
+}
+function fmtAtraso(h){
+  if(h<24) return h+"h";
+  const d = Math.floor(h/24), rem = Math.round(h%24);
+  return d+"d"+(rem>0?" "+rem+"h":"");
 }
 
 // Versionamento da Moldura — trata dentro/fora/premissas como contrato: toda
@@ -1068,6 +1195,22 @@ function vazaoSemanal(pid, semanas){
     }
   });
   return buckets;
+}
+
+// E8 define o sinal como "abaixo de 1 SUSTENTADO", não a foto de uma semana —
+// mas só a taxa da semana atual estava exposta. Sem contar a sequência, o
+// sinal mais específico do método (milestone em risco por vazão) nunca virava
+// alerta ativo, diferente das outras armadilhas de fila.
+function vazaoBaixaSustentada(pid, minSemanas){
+  minSemanas = minSemanas || 3;
+  const buckets = vazaoSemanal(pid, 6);
+  let streak = 0;
+  for(let i=buckets.length-1;i>=0;i--){
+    const b = buckets[i];
+    if(b.abertas>0 && b.resolvidas < b.abertas) streak++;
+    else break;
+  }
+  return {ativo: streak>=minSemanas, semanas: streak};
 }
 
 function nextDisplayId(project){
@@ -1321,14 +1464,14 @@ function renderTopbarAndTabs(){
         <h2>Painel executivo</h2>
         <div class="sub">Visão consolidada de todos os projetos — o que precisa da sua atenção agora.</div>
       </div>
-      <button class="btn sm" id="btn-report-all" style="margin-left:auto;">Exportar relatório consolidado</button>
+      <button class="btn sm" id="btn-report-all" style="margin-left:auto;">Exportar relatório (PDF)</button>
       <button class="btn sm ghost" id="btn-help-ctx">❓ Ajuda</button>`;
     tabsEl.innerHTML = "";
     tabsEl.style.display = "none";
     const existingDesc = document.getElementById("tab-desc");
     if(existingDesc) existingDesc.style.display = "none";
     const rb = top.querySelector("#btn-report-all");
-    if(rb) rb.onclick = ()=>downloadTextFile("relatorio-consolidado-"+todayISO()+".md", reportAllProjects(), "text/markdown");
+    if(rb) rb.onclick = ()=>printReport(reportAllProjectsHTML(), "Relatorio-consolidado-"+todayISO());
     top.querySelector("#btn-help-ctx").onclick = openHelpDrawer;
     return;
   }
@@ -1370,11 +1513,11 @@ function renderTopbarAndTabs(){
       <div class="seg layer-2"><span class="k">Pendências</span><span class="v">${filaAtiva}</span></div>
       <div class="seg layer-3"><span class="k">Triagem hoje</span><span class="v">${emTriagem}</span></div>
     </div>
-    <button class="btn sm" id="btn-report-project">Exportar relatório</button>
+    <button class="btn sm" id="btn-report-project">Exportar relatório (PDF)</button>
     <button class="btn sm ghost" id="btn-edit-proj">✎ Editar projeto</button>
     <button class="btn sm ghost" id="btn-help-ctx">❓ Ajuda</button>
   `;
-  top.querySelector("#btn-report-project").onclick = ()=>downloadTextFile("relatorio-"+proj.sigla+"-"+todayISO()+".md", reportForProject(proj), "text/markdown");
+  top.querySelector("#btn-report-project").onclick = ()=>printReport(reportForProjectHTML(proj), "Relatorio-"+proj.sigla+"-"+todayISO());
   top.querySelector("#btn-edit-proj").onclick = ()=>openEditarProjetoModal(proj);
   top.querySelector("#btn-help-ctx").onclick = openHelpDrawer;
 
@@ -1451,7 +1594,8 @@ function renderPortfolio(){
       const flags = escalonamentoDe(p);
       if(flags.length){
         const top = nivelMaisAlto(flags);
-        alerts.push({proj, p, top, flags, rank: top.rank, isNew: p.escaladoDesde && p.escaladoDesde>=cutoff});
+        const atrasoH = slaAtrasoHoras(p, top);
+        alerts.push({proj, p, top, flags, rank: top.rank + (atrasoH!=null?0.5:0), isNew: p.escaladoDesde && p.escaladoDesde>=cutoff, atrasoH});
       }
     });
     proj.milestones.filter(m=>m.status==="ativo").forEach(m=>{
@@ -1460,6 +1604,10 @@ function renderPortfolio(){
         alerts.push({proj, milestoneAlert:m, folga, rank: 5, isNew: m.semFolgaDesde && m.semFolgaDesde>=cutoff});
       }
     });
+    const vazaoBaixa = vazaoBaixaSustentada(proj.id);
+    if(vazaoBaixa.ativo){
+      alerts.push({proj, vazaoAlert:vazaoBaixa, rank: 3.5, isNew:false});
+    }
   });
   alerts.sort((a,b)=>b.rank-a.rank);
 
@@ -1480,12 +1628,22 @@ function renderPortfolio(){
           </div>
           <button class="btn sm" data-goto-project="${a.proj.id}" data-goto-tab="milestones">Abrir checkpoint</button>
         </div>`;
+      } else if(a.vazaoAlert){
+        alertsHtml += `<div class="alert-row warn">
+          <div class="ico">↓</div>
+          <div class="txt">
+            <div class="t1">${escapeHtml(a.proj.nome)} — vazão abaixo de 1 há ${a.vazaoAlert.semanas} semanas seguidas</div>
+            <div class="t2">A fila está abrindo mais do que resolve, de forma sustentada. Sinal de milestone em risco — vale checar tendência e decidir checkpoint.</div>
+          </div>
+          <button class="btn sm" data-goto-project="${a.proj.id}" data-goto-tab="milestones">Ver tendência</button>
+        </div>`;
       } else {
         const p=a.p;
+        const slaTag = a.atrasoH!=null ? `<span class="badge critica" style="margin-left:6px;">SLA estourado há ${fmtAtraso(a.atrasoH)}</span>` : "";
         alertsHtml += `<div class="alert-row ${a.rank>=3?'crit':'warn'}">
           <div class="ico">${a.top.sla}</div>
           <div class="txt">
-            <div class="t1">${escapeHtml(a.proj.nome)} · ${p.displayId} — escalar para ${escapeHtml(nivelLabel(a.proj, a.top.nivel))}${novoTag}</div>
+            <div class="t1">${escapeHtml(a.proj.nome)} · ${p.displayId} — escalar para ${escapeHtml(nivelLabel(a.proj, a.top.nivel))}${novoTag}${slaTag}</div>
             <div class="t2">${a.flags.map(f=>f.desc).join(" · ")} — "${escapeHtml(p.descricao.slice(0,80))}${p.descricao.length>80?"…":""}"</div>
           </div>
           <button class="btn sm" data-open-pendencia="${p.id}">Ver</button>
@@ -1688,6 +1846,38 @@ function renderPainelProjeto(proj){
   const esc = escalonamentosAtivos(proj.id);
   const idade = idadeMedia(proj.id);
   const env = envelhecidas(proj.id);
+
+  // Implantação em 30 dias — só aparece na janela inicial do projeto (com folga
+  // até o dia 35) e nunca bloqueia nada: é leitura do que já foi cadastrado,
+  // não um checklist manual novo. Dá pra dispensar a qualquer momento.
+  const impl = implantacaoStatus(proj);
+  if(impl.dias<=35 && !proj.implantacaoDispensada){
+    const implCard = document.createElement("div");
+    implCard.className="card";
+    implCard.style.marginBottom="14px";
+    const doneCount = impl.fases.filter(f=>f.done).length;
+    implCard.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:12px;">
+      <div>
+        <h3 class="section-title" style="margin-bottom:4px;">Implantação em 30 dias — dia ${impl.dias} de 30</h3>
+        <div class="small muted">${doneCount} de 4 fases concluídas · detectado automaticamente pelo que já está cadastrado, sem checklist manual.</div>
+      </div>
+      <button class="btn sm ghost" id="btn-dispensar-implantacao">Dispensar</button>
+    </div>
+    <div class="grid cols-4">
+      ${impl.fases.map(f=>`
+        <div class="milestone-card ${f.done?'is-done':''}" style="margin-bottom:0;">
+          <div class="mh"><div class="nm">${f.done?"✓ ":""}${f.n}. ${escapeHtml(f.titulo)}</div></div>
+          <div class="small muted" style="margin-top:2px;">${f.janela}</div>
+          <div class="crit">${escapeHtml(f.desc)}</div>
+        </div>`).join("")}
+    </div>`;
+    wrap.appendChild(implCard);
+    implCard.querySelector("#btn-dispensar-implantacao").onclick = ()=>{
+      proj.implantacaoDispensada = true;
+      persist();
+      showToast("Checklist de implantação dispensado — dá pra reativar na Moldura, se precisar");
+    };
+  }
 
   const stats = document.createElement("div");
   stats.className="grid cols-4 kpi-grid";
@@ -2341,17 +2531,25 @@ function renderRitos(proj){
   escCard.style.marginTop="14px";
   escCard.innerHTML = `<h3 class="section-title">Escalonamento automático</h3>
     <div class="small muted" style="margin-bottom:10px;">Gatilho automático — ninguém decide subir, a regra sobe.</div>`;
-  const escalonadas = ativas.filter(p=>escalonamentoDe(p).length>0);
+  const escalonadas = ativas.filter(p=>escalonamentoDe(p).length>0)
+    .slice()
+    .sort((a,b)=>{
+      const ta=nivelMaisAlto(escalonamentoDe(a)), tb=nivelMaisAlto(escalonamentoDe(b));
+      const aa=slaAtrasoHoras(a,ta)||0, ab=slaAtrasoHoras(b,tb)||0;
+      return ab-aa;
+    });
   if(!escalonadas.length){
     escCard.innerHTML += `<div class="empty-state" style="padding:18px 0;">Nenhum gatilho disparado.</div>`;
   } else {
     escalonadas.forEach(p=>{
       const flags = escalonamentoDe(p);
       const top = nivelMaisAlto(flags);
+      const atrasoH = slaAtrasoHoras(p, top);
+      const slaTag = atrasoH!=null ? `<span class="badge critica" style="margin-left:6px;">SLA estourado há ${fmtAtraso(atrasoH)}</span>` : "";
       escCard.innerHTML += `<div class="alert-row crit">
         <div class="ico">${top.sla}</div>
         <div class="txt">
-          <div class="t1">${p.displayId} → sobe para <strong>${escapeHtml(nivelLabel(proj, top.nivel))}</strong></div>
+          <div class="t1">${p.displayId} → sobe para <strong>${escapeHtml(nivelLabel(proj, top.nivel))}</strong>${slaTag}</div>
           <div class="t2">${flags.map(f=>f.desc).join(" · ")}</div>
         </div>
         <button class="btn sm" data-open="${p.id}">Tratar</button>
@@ -2514,6 +2712,16 @@ function renderTendencia(proj){
   chartCard.appendChild(bc);
   chartCard.innerHTML += `<div class="legend"><span><i style="background:var(--alta)"></i>Abertas</span><span><i style="background:var(--ok)"></i>Resolvidas</span></div>
     <div class="kbd-hint">Vazão abaixo de 1 (resolvidas ÷ abertas) sustentada por várias semanas indica milestone em risco.</div>`;
+  const vazaoBaixa = vazaoBaixaSustentada(proj.id);
+  if(vazaoBaixa.ativo){
+    chartCard.innerHTML += `<div class="alert-row crit" style="margin-top:12px;">
+      <div class="ico">↓</div>
+      <div class="txt">
+        <div class="t1">Vazão abaixo de 1 há ${vazaoBaixa.semanas} semanas seguidas</div>
+        <div class="t2">A fila está abrindo mais do que resolve, de forma sustentada — não é oscilação de uma semana. Sinal de milestone em risco: vale uma decisão de checkpoint (manter, reduzir ou renegociar).</div>
+      </div>
+    </div>`;
+  }
   wrap.appendChild(chartCard);
 
   const stats = document.createElement("div");
@@ -2523,7 +2731,7 @@ function renderTendencia(proj){
   const last = buckets[buckets.length-1];
   const vazaoRate = last.abertas>0 ? (last.resolvidas/last.abertas).toFixed(2) : (last.resolvidas>0?"∞":"—");
   stats.innerHTML = `
-    <div class="stat-card"><div class="label">Vazão (última semana)</div><div class="value">${vazaoRate}</div><div class="hint">resolvidas ÷ abertas</div></div>
+    <div class="stat-card ${vazaoBaixa.ativo?'warn':''}"><div class="label">Vazão (última semana)</div><div class="value">${vazaoRate}</div><div class="hint">resolvidas ÷ abertas${vazaoBaixa.ativo?' · baixa há '+vazaoBaixa.semanas+' semanas':''}</div></div>
     <div class="stat-card ${idade>10?'amber':''}"><div class="label">Idade média</div><div class="value">${idade}d</div><div class="hint">pendências vivas</div></div>
     <div class="stat-card ${env>0?'amber':''}"><div class="label">Envelhecidas</div><div class="value">${env}</div><div class="hint">2+ ciclos parados</div></div>
   `;
@@ -3210,89 +3418,155 @@ function downloadTextFile(filename, content, mime){
   showToast("Relatório exportado");
 }
 
-function reportForProject(proj){
-  const lines = [];
-  lines.push("# Relatório de status — "+proj.nome);
-  lines.push("_Gerado em "+fmtDate(todayISO())+"_");
-  lines.push("");
-  lines.push("**Patrocinador:** "+(proj.patrocinador||"—")+" · **Gestor:** "+(proj.gestor||"—"));
-  lines.push("");
-  lines.push("## Moldura — milestones");
-  if(!proj.milestones.length){
-    lines.push("Nenhum milestone cadastrado.");
-  } else {
-    proj.milestones.forEach(m=>{
-      const folga = folgaMilestone(m);
-      lines.push("- **"+m.nome+"** — previsto "+fmtDate(m.dataPrevista)+" · folga "+folga+"d · responsável "+ (m.responsavel||"—"));
-      if(m.decisoes.length){
-        const last = m.decisoes[m.decisoes.length-1];
-        lines.push("  - Última decisão de checkpoint: "+last.tipo+" ("+fmtDate(last.data)+") — "+last.justificativa);
-      }
-    });
-  }
-  lines.push("");
-  lines.push("## Indicadores de tendência");
-  const buckets = vazaoSemanal(proj.id, 4);
-  const last = buckets[buckets.length-1];
-  const vazaoRate = last.abertas>0 ? (last.resolvidas/last.abertas).toFixed(2) : (last.resolvidas>0?"alta":"—");
-  lines.push("- Vazão (última semana): "+vazaoRate+" (resolvidas ÷ abertas)");
-  lines.push("- Idade média das pendências vivas: "+idadeMedia(proj.id)+" dias");
-  lines.push("- Envelhecidas (2+ ciclos sem movimento): "+envelhecidas(proj.id));
-  lines.push("");
-  lines.push("## Onde o projeto trava (pendências abertas por tipo)");
-  const tipoDist = distribuicaoPorTipo(proj.id, true);
-  if(tipoDist.total===0){ lines.push("Nenhuma pendência qualificada em aberto."); }
-  else Object.entries(TIPOS).forEach(([k,v])=>{
-    const c = tipoDist.counts[k];
-    const pct = tipoDist.total ? Math.round((c/tipoDist.total)*100) : 0;
-    lines.push("- "+v.label+": "+c+" ("+pct+"%)");
-  });
-  lines.push("");
-  lines.push("## Pendências críticas abertas");
-  const criticas = pendenciasDoProjeto(proj.id).filter(isAberta).filter(p=>p.severidade==="critica");
-  if(!criticas.length){ lines.push("Nenhuma."); }
-  else criticas.forEach(p=>{
-    lines.push("- **"+p.displayId+"** — "+p.descricao+" · dono: "+(p.dono||"sem dono")+" · virada: "+(p.dataVirada?fmtDate(p.dataVirada):"—"));
-  });
-  lines.push("");
-  lines.push("## Escalonamentos ativos");
-  const esc = pendenciasDoProjeto(proj.id).filter(isAberta).filter(p=>escalonamentoDe(p).length>0);
-  if(!esc.length){ lines.push("Nenhum."); }
-  else esc.forEach(p=>{
-    const top = nivelMaisAlto(escalonamentoDe(p));
-    lines.push("- **"+p.displayId+"** → "+nivelLabel(proj, top.nivel)+" — "+escalonamentoDe(p).map(f=>f.desc).join(", "));
-  });
-  lines.push("");
-  lines.push("## Fechadas recentemente");
-  const fechadas = pendenciasDoProjeto(proj.id).filter(p=>p.status==="fechada").sort((a,b)=>b.fechamento.data.localeCompare(a.fechamento.data)).slice(0,8);
-  if(!fechadas.length){ lines.push("Nenhuma."); }
-  else fechadas.forEach(p=>{
-    lines.push("- "+p.displayId+" — "+p.descricao+" (fechada em "+fmtDate(p.fechamento.data)+")");
-  });
-  return lines.join("\n");
+function nivelBadgeClass(nivel){
+  if(nivel==="Patrocínio") return "critica";
+  if(nivel==="Diretoria") return "alta";
+  if(nivel==="Gerência") return "media";
+  return "neutral";
 }
 
-function reportAllProjects(){
-  const lines = [];
-  lines.push("# Relatório consolidado — todos os projetos");
-  lines.push("_Gerado em "+fmtDate(todayISO())+"_");
-  lines.push("");
+function printReport(html, suggestedTitle){
+  const container = document.getElementById("print-report");
+  container.className = "rpt-doc";
+  container.innerHTML = html;
+  const originalTitle = document.title;
+  if(suggestedTitle) document.title = suggestedTitle;
+  window.print();
+  document.title = originalTitle;
+  showToast("Escolha \"Salvar como PDF\" na janela de impressão");
+}
+
+function reportForProjectHTML(proj){
+  const idade = idadeMedia(proj.id);
+  const env = envelhecidas(proj.id);
+  const crit = criticasAbertas(proj.id);
+  const escCount = escalonamentosAtivos(proj.id);
+  const msRisco = proj.milestones.filter(m=>m.status==="ativo" && folgaMilestone(m)<=3).length;
+  const buckets = vazaoSemanal(proj.id, 4);
+  const last = buckets[buckets.length-1];
+  const vazaoNum = last.abertas>0 ? (last.resolvidas/last.abertas) : (last.resolvidas>0?2:1);
+  const vazaoRate = last.abertas>0 ? vazaoNum.toFixed(2) : (last.resolvidas>0?"alta":"—");
+
+  let html = `<section class="rpt-page">`;
+  html += `<div class="rpt-header">
+      <div class="rpt-eyebrow">Relatório de status · ${escapeHtml(proj.sigla)}</div>
+      <h1>${escapeHtml(proj.nome)}</h1>
+      <div class="rpt-meta">
+        <span>Gerado em <b>${fmtDate(todayISO())}</b></span>
+        <span>Patrocinador: <b>${escapeHtml(proj.patrocinador||"—")}</b></span>
+        <span>Gestor: <b>${escapeHtml(proj.gestor||"—")}</b></span>
+      </div>
+    </div>`;
+
+  html += `<div class="rpt-kpis">
+      <div class="rpt-kpi ${vazaoNum<1?'warn':'ok'}"><span class="k">Vazão (última semana)</span><span class="v">${vazaoRate}</span><span class="h">resolvidas ÷ abertas</span></div>
+      <div class="rpt-kpi ${idade>10?'warn':''}"><span class="k">Idade média</span><span class="v">${idade}d</span><span class="h">pendências vivas</span></div>
+      <div class="rpt-kpi ${env>0?'warn':''}"><span class="k">Envelhecidas</span><span class="v">${env}</span><span class="h">2+ ciclos parados</span></div>
+      <div class="rpt-kpi ${crit>0?'crit':''}"><span class="k">Críticas abertas</span><span class="v">${crit}</span><span class="h">severidade crítica</span></div>
+      <div class="rpt-kpi ${escCount>0?'crit':''}"><span class="k">Escalonamentos ativos</span><span class="v">${escCount}</span><span class="h">gatilho já disparado</span></div>
+      <div class="rpt-kpi ${msRisco>0?'warn':''}"><span class="k">Milestones em risco</span><span class="v">${msRisco}</span><span class="h">folga ≤ 3 dias</span></div>
+    </div>`;
+
+  html += `<div class="rpt-section"><h2><span class="n">01</span>Moldura — Milestones</h2>`;
+  if(!proj.milestones.length){
+    html += `<div class="rpt-empty">Nenhum milestone cadastrado.</div>`;
+  } else {
+    html += `<table class="rpt-table"><thead><tr><th>Milestone</th><th>Responsável</th><th>Previsto</th><th>Folga</th><th>Status</th></tr></thead><tbody>`;
+    proj.milestones.forEach(m=>{
+      const folga = folgaMilestone(m);
+      const st = m.status==="concluido" ? `<span class="rpt-badge ok">Concluído</span>` : (folga<=0?`<span class="rpt-badge critica">Sem folga</span>`:(folga<=7?`<span class="rpt-badge alta">Atenção</span>`:`<span class="rpt-badge neutral">No prazo</span>`));
+      let extra = "";
+      if(m.decisoes && m.decisoes.length){
+        const l = m.decisoes[m.decisoes.length-1];
+        extra = `<div class="rc-note">Última decisão: ${escapeHtml(l.tipo)} (${fmtDate(l.data)}) — ${escapeHtml(l.justificativa||"")}</div>`;
+      }
+      html += `<tr><td><strong>${escapeHtml(m.nome)}</strong>${extra}</td><td>${escapeHtml(m.responsavel||"—")}</td><td>${fmtDate(m.dataPrevista)}</td><td>${m.status==="concluido"?"—":folga+"d"}</td><td>${st}</td></tr>`;
+    });
+    html += `</tbody></table>`;
+  }
+  html += `</div>`;
+
+  html += `<div class="rpt-section"><h2><span class="n">02</span>Onde o projeto trava — pendências abertas por tipo</h2>`;
+  const tipoDist = distribuicaoPorTipo(proj.id, true);
+  if(tipoDist.total===0){
+    html += `<div class="rpt-empty">Nenhuma pendência qualificada em aberto.</div>`;
+  } else {
+    Object.entries(TIPOS).forEach(([k,v])=>{
+      const c = tipoDist.counts[k]||0;
+      const pct = tipoDist.total ? Math.round((c/tipoDist.total)*100) : 0;
+      html += `<div class="rpt-bar-row"><div class="lbl">${escapeHtml(v.label)}</div><div class="track"><div class="fill" style="width:${pct}%;background:${v.cor};"></div></div><div class="pct">${c} (${pct}%)</div></div>`;
+    });
+  }
+  html += `</div>`;
+
+  html += `<div class="rpt-section"><h2><span class="n">03</span>Pendências críticas abertas</h2>`;
+  const criticas = pendenciasDoProjeto(proj.id).filter(isAberta).filter(p=>p.severidade==="critica");
+  if(!criticas.length){
+    html += `<div class="rpt-empty">Nenhuma pendência crítica em aberto.</div>`;
+  } else {
+    html += `<table class="rpt-table"><thead><tr><th>ID</th><th>Descrição</th><th>Dono</th><th>Virada</th></tr></thead><tbody>`;
+    criticas.forEach(p=>{
+      html += `<tr><td class="mono">${escapeHtml(p.displayId)}</td><td>${escapeHtml(p.descricao)}</td><td>${escapeHtml(p.dono||"sem dono")}</td><td>${p.dataVirada?fmtDate(p.dataVirada):"—"}</td></tr>`;
+    });
+    html += `</tbody></table>`;
+  }
+  html += `</div>`;
+
+  html += `<div class="rpt-section"><h2><span class="n">04</span>Escalonamentos ativos</h2>`;
+  const esc = pendenciasDoProjeto(proj.id).filter(isAberta).filter(p=>escalonamentoDe(p).length>0);
+  if(!esc.length){
+    html += `<div class="rpt-empty">Nenhum escalonamento ativo.</div>`;
+  } else {
+    html += `<table class="rpt-table"><thead><tr><th>ID</th><th>Nível</th><th>Motivo</th></tr></thead><tbody>`;
+    esc.forEach(p=>{
+      const top = nivelMaisAlto(escalonamentoDe(p));
+      const lbl = nivelLabel(proj, top.nivel);
+      html += `<tr><td class="mono">${escapeHtml(p.displayId)}</td><td><span class="rpt-badge ${nivelBadgeClass(top.nivel)}">${escapeHtml(lbl)}</span></td><td>${escapeHtml(escalonamentoDe(p).map(f=>f.desc).join(", "))}</td></tr>`;
+    });
+    html += `</tbody></table>`;
+  }
+  html += `</div>`;
+
+  html += `<div class="rpt-section"><h2><span class="n">05</span>Fechadas recentemente</h2>`;
+  const fechadas = pendenciasDoProjeto(proj.id).filter(p=>p.status==="fechada").sort((a,b)=>b.fechamento.data.localeCompare(a.fechamento.data)).slice(0,8);
+  if(!fechadas.length){
+    html += `<div class="rpt-empty">Nenhuma pendência fechada recentemente.</div>`;
+  } else {
+    html += `<table class="rpt-table"><thead><tr><th>ID</th><th>Descrição</th><th>Fechada em</th></tr></thead><tbody>`;
+    fechadas.forEach(p=>{
+      html += `<tr><td class="mono">${escapeHtml(p.displayId)}</td><td>${escapeHtml(p.descricao)}</td><td>${fmtDate(p.fechamento.data)}</td></tr>`;
+    });
+    html += `</tbody></table>`;
+  }
+  html += `</div>`;
+
+  html += `<div class="rpt-footer-note">Gerado por Fila — Gestão de Pendências em Projetos de TI · ${fmtDate(todayISO())}</div>`;
+  html += `</section>`;
+  return html;
+}
+
+function reportAllProjectsHTML(){
   const projs = activeProjects();
-  projs.forEach(proj=>{
-    const crit = criticasAbertas(proj.id);
-    const esc = escalonamentosAtivos(proj.id);
-    const msRisco = proj.milestones.filter(m=>m.status==="ativo" && folgaMilestone(m)<=3).length;
-    lines.push("## "+proj.nome);
-    lines.push("- Críticas abertas: "+crit+" · Escalonamentos ativos: "+esc+" · Milestones em risco: "+msRisco+" · Idade média: "+idadeMedia(proj.id)+"d");
-    lines.push("");
-  });
-  lines.push("---");
-  lines.push("");
-  projs.forEach(proj=>{
-    lines.push(reportForProject(proj));
-    lines.push("\n---\n");
-  });
-  return lines.join("\n");
+  let html = `<section class="rpt-page">`;
+  html += `<div class="rpt-eyebrow">Fila — Gestão de Pendências</div>`;
+  html += `<h1 class="rpt-cover-title">Relatório consolidado</h1>`;
+  html += `<div class="rpt-cover-sub">Todos os projetos ativos · gerado em ${fmtDate(todayISO())}</div>`;
+  if(!projs.length){
+    html += `<div class="rpt-empty">Nenhum projeto ativo.</div>`;
+  } else {
+    html += `<table class="rpt-table"><thead><tr><th>Projeto</th><th>Críticas</th><th>Escalonamentos</th><th>Milestones em risco</th><th>Idade média</th></tr></thead><tbody>`;
+    projs.forEach(proj=>{
+      const crit = criticasAbertas(proj.id);
+      const esc = escalonamentosAtivos(proj.id);
+      const msRisco = proj.milestones.filter(m=>m.status==="ativo" && folgaMilestone(m)<=3).length;
+      html += `<tr><td><strong>${escapeHtml(proj.nome)}</strong></td><td>${crit>0?`<span class="rpt-badge critica">${crit}</span>`:crit}</td><td>${esc>0?`<span class="rpt-badge alta">${esc}</span>`:esc}</td><td>${msRisco>0?`<span class="rpt-badge alta">${msRisco}</span>`:msRisco}</td><td>${idadeMedia(proj.id)}d</td></tr>`;
+    });
+    html += `</tbody></table>`;
+  }
+  html += `<div class="rpt-footer-note">Detalhamento por projeto nas páginas seguintes.</div>`;
+  html += `</section>`;
+  projs.forEach(proj=>{ html += reportForProjectHTML(proj); });
+  return html;
 }
 
 function exportData(){
